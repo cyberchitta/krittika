@@ -104,8 +104,10 @@ CUES: tuple[Cue, ...] = (
 )
 
 BOUNDARY = re.compile(
-    # "on the northern bank" locates, so "on the" counts only before a comma.
-    rf"\b(?:(?:to the|tot he) {DIRECTION}\b|on the {DIRECTION},"
+    # "on the northern bank" and "to the east of the village" locate land rather
+    # than list its neighbours, so neither counts.
+    rf"\b(?:(?:to the|tot he) {DIRECTION}\b(?! of (?:the|that|this) village\b(?! is\b))"
+    rf"|on the {DIRECTION},"
     rf"|(?:{DIRECTION} (?:boundary|border|demarcation)"
     rf"|(?:boundary|border) on the {DIRECTION}|boundaries)\b)",
     re.IGNORECASE,
@@ -115,6 +117,14 @@ RESIDENCE = re.compile(
 )
 GRANT = re.compile(r"\b(?:given|granted|donated|bestowed|gave|give|grant)\b")
 CLAUSE_BREAK = re.compile(r"[.;:—]")
+LAND = re.compile(r"\b(?:fields?|plots?|homesteads?|land|orchard)\b")
+# The land comes first and the village is where it lies: "a field … at the
+# village named X", "a plot … to the south of the village named X".
+LAND_THEN_VILLAGE = re.compile(
+    r"\b(?:fields?|plots?|homesteads?|land|orchard)\b"
+    rf"[^.]*?(?:\bat|\bin|\bof|(?:to the|in the) {DIRECTION}(?: direction)? of)"
+    r" (?:\[?the village\]? |the village (?:named |called )?|\[the village\] )?$"
+)
 
 
 # Capitalised words a cue can catch that name no place: sentence openers, and
@@ -202,13 +212,37 @@ def _role(cue: Cue, text: str, start: int) -> str:
     if cue.kind == "river":
         return "river"
     before = _clause_before(text, start)
-    if cue.kind == "boundary" or cue.rule == "border-of" or BOUNDARY.search(before):
-        return "boundary"
     if cue.rule in ("resident-of", "residing-in") or RESIDENCE.search(before):
         return "residence"
+    if cue.kind == "boundary" or cue.rule == "border-of" or BOUNDARY.search(before):
+        return "boundary"
+    if cue.kind == "settlement" and _locates_a_gift(text, start):
+        return "grant locality"
     if GRANT.search(before) or GRANT.search(text[start : start + 200].split(".")[0]):
         return "granted" if cue.kind in ("settlement", "field") else ""
     return ""
+
+
+def _locates_a_gift(text: str, start: int) -> bool:
+    """A village named as where a given field or plot lies, not as the gift.
+
+    "has given a padanta field in the southern direction of the village
+    Nutulapaṟu"; "at the village named Jaḷayūru, …, a field".
+    """
+    sentence = text[text.rfind(".", 0, start) + 1 : start]
+    rest = text[start:].split(".")[0]
+    clause_after = CLAUSE_BREAK.split(rest)[0]
+    gift = GRANT.search(sentence) or GRANT.search(rest)
+    return bool(gift) and (
+        bool(LAND_THEN_VILLAGE.search(sentence))
+        or bool(LAND.search(clause_after))
+        or bool(AT_VILLAGE.search(sentence) and SIDE_OF_IT.search(clause_after))
+    )
+
+
+# "given, at the village named X …, in the southeastern direction of the village".
+AT_VILLAGE = re.compile(r"\bat (?:the village (?:named |called )?|\[the village\] )$")
+SIDE_OF_IT = re.compile(rf"\bin the {DIRECTION} direction\b")
 
 
 CONTAINER = re.compile(

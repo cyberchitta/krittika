@@ -147,3 +147,51 @@ def test_neighbours_named_by_roads_junctures_and_rivers() -> None:
         ("Nidubaṁṟu", "road-to", "boundary"),
         ("Revadistana", "field-in", "boundary"),
     ]
+
+
+def test_a_village_that_locates_a_given_field_was_not_itself_given() -> None:
+    text = (
+        "This King Sarvalokāśraya has given a padanta field in the southern "
+        "direction of the village Nutulapaṟu in Karma country [rāṣṭra]. We have given "
+        "a field of an extent [sufficient] for sowing ten kaṇḍikas of paddy seed at "
+        "the village named Magāvaḍu. We have given, at the village named "
+        "Koṇḍakaḻipḻola in Nātavāḍi district [viṣaya], in the southeastern direction "
+        "of the village—To the east, the border is a stone."
+    )
+    assert [(n, role) for n, _, role, _ in table(text)] == [
+        ("Nutulapaṟu", "grant locality"),
+        ("Magāvaḍu", "grant locality"),
+        ("Koṇḍakaḻipḻola", "grant locality"),
+        ("Nātavāḍi", "administrative unit"),
+    ]
+
+
+def test_neighbours_and_residences_in_a_field_grant_keep_their_roles() -> None:
+    text = (
+        "a field [sufficient] for sowing twelve khaṇḍikās—to the south is the border "
+        "of the village named Kṟoyuru—has been given by us to Vāmanaśarman, a "
+        "resident of the village Kallūru."
+    )
+    assert [(n, role) for n, _, role, _ in table(text)] == [
+        ("Kṟoyuru", "boundary"),
+        ("Kallūru", "residence"),
+    ]
+
+
+def test_a_village_given_whole_is_still_granted() -> None:
+    text = (
+        "we have given the village named Puloṁbūra, converted into a rent-free holding."
+    )
+    assert [(n, role) for n, _, role, _ in table(text)] == [("Puloṁbūra", "granted")]
+
+
+def test_a_field_to_the_south_of_a_village_lies_beside_it() -> None:
+    text = (
+        "has given the Nomi field located to the south of the village named "
+        "Pāṁbaṟṟu, and the Bhariya field to the east of the village."
+    )
+    assert [(n, role) for n, _, role, _ in table(text)] == [
+        ("Nomi", "granted"),
+        ("Pāṁbaṟṟu", "grant locality"),
+        ("Bhariya", "granted"),
+    ]

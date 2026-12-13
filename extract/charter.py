@@ -105,7 +105,9 @@ def _attestation(
 
 
 def _grant(ins_id: str, edition: Edition, placed: list[Placed]) -> Grant:
-    land = next((p for p in placed if p.mention.role == "granted"), None)
+    land = next(
+        (p for p in placed if p.mention.role in ("granted", "grant locality")), None
+    )
     text = " ".join(p.text for p in edition.translation)
     extent = EXTENT.search(text)
     return Grant(
@@ -113,11 +115,7 @@ def _grant(ins_id: str, edition: Edition, placed: list[Placed]) -> Grant:
         ins_id=ins_id,
         parent_grant_id="",
         grant_type="",
-        object_granted={"settlement": "village", "field": "field"}.get(
-            land.mention.kind, ""
-        )
-        if land
-        else "",
+        object_granted=_object(land) if land else "",
         extent_raw=extent.group() if extent else "",
         extent_nivartanas="",
         tax_status="exempt" if EXEMPT.search(text) else "",
@@ -125,6 +123,13 @@ def _grant(ins_id: str, edition: Edition, placed: list[Placed]) -> Grant:
         locus=land.row.locus if land else "",
         rule=land.mention.rule if land else "",
     )
+
+
+def _object(land: Placed) -> str:
+    # A village that only locates the gift was not itself given: the gift is land in it.
+    if land.mention.role == "grant locality":
+        return "field"
+    return {"settlement": "village", "field": "field"}.get(land.mention.kind, "")
 
 
 def _donees(
