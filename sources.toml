@@ -1,0 +1,57 @@
+# Upstream sources, pinned. `uv run build/fetch_sources.py` fetches each into
+# sources/ (gitignored) at exactly the commit named here. Moving a pin is its
+# own commit; every generated file records the pins it was built from.
+
+[[git]]
+name = "tfa-pallava-epigraphy"
+url = "https://github.com/erc-dharma/tfa-pallava-epigraphy.git"
+path = "dharma/tfa-pallava-epigraphy"
+commit = "6c44c80e9411cd7defa96d42f2ca8a9493c3a11a"
+
+[[git]]
+name = "tfa-sii-epigraphy"
+url = "https://github.com/erc-dharma/tfa-sii-epigraphy.git"
+path = "dharma/tfa-sii-epigraphy"
+commit = "cb734d801a84bc1de96b6c82bcc8f4b8f950eb8e"
+
+[[git]]
+name = "tfb-badamicalukya-epigraphy"
+url = "https://github.com/erc-dharma/tfb-badamicalukya-epigraphy.git"
+path = "dharma/tfb-badamicalukya-epigraphy"
+commit = "d6495b08e22bfb256de11ef4c9277cda37f168fe"
+
+[[git]]
+name = "tfb-bengalcharters-epigraphy"
+url = "https://github.com/erc-dharma/tfb-bengalcharters-epigraphy.git"
+path = "dharma/tfb-bengalcharters-epigraphy"
+commit = "4311b30bae41568fd33b6292754751cade7d806b"
+
+[[git]]
+name = "tfb-eiad-epigraphy"
+url = "https://github.com/erc-dharma/tfb-eiad-epigraphy.git"
+path = "dharma/tfb-eiad-epigraphy"
+commit = "151ff6546fbc8c3420270ee07b3c3148439ee3f5"
+
+[[git]]
+name = "tfb-maitraka-epigraphy"
+url = "https://github.com/erc-dharma/tfb-maitraka-epigraphy.git"
+path = "dharma/tfb-maitraka-epigraphy"
+commit = "b7a8ff33acb59c187b05c10e0f99a5a83fa7e116"
+
+[[git]]
+name = "tfb-somavamsin-epigraphy"
+url = "https://github.com/erc-dharma/tfb-somavamsin-epigraphy.git"
+path = "dharma/tfb-somavamsin-epigraphy"
+commit = "dbc7acc3c2189f7409dd1db1ca63d8c6973105fa"
+
+[[git]]
+name = "tfb-telugu-epigraphy"
+url = "https://github.com/erc-dharma/tfb-telugu-epigraphy.git"
+path = "dharma/tfb-telugu-epigraphy"
+commit = "ea24452908a778dd1cadba18ca6d64c08d08d99e"
+
+[[git]]
+name = "tfb-vengicalukya-epigraphy"
+url = "https://github.com/erc-dharma/tfb-vengicalukya-epigraphy.git"
+path = "dharma/tfb-vengicalukya-epigraphy"
+commit = "06a61a71d9b8c6aef4f307428c70c66ff6ad33a0"

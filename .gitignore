@@ -1,2 +1,10 @@
 # Working notes (symlink into the private working-notes repo)
 _notes
+
+# Upstream material, fetched from the pins in sources.toml, never versioned
+sources/
+
+# Python
+.venv/
+__pycache__/
+.ruff_cache/

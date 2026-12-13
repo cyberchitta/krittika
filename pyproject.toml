@@ -1,0 +1,34 @@
+[project]
+name = "krittika"
+version = "0.0.0"
+description = "A gazetteer of place-names attested in South Asian inscriptions, with proposed identifications, coordinates and per-claim confidence."
+readme = "README.md"
+license = "0BSD"
+license-files = ["LICENSE", "DATA-LICENSE.md"]
+requires-python = ">=3.15,<3.16"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "basedpyright>=1.40.2",
+    "pytest>=8",
+    "ruff>=0.17.7",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+addopts = "--import-mode=importlib"
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py315"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B", "SIM", "C4"]
+
+[tool.basedpyright]
+include = ["extract", "build", "tests"]
+pythonVersion = "3.15"
+typeCheckingMode = "strict"
