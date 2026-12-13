@@ -65,7 +65,7 @@ def _english_translation(root: ET.Element, path: Path) -> tuple[Paragraph, ...]:
 
 
 def flatten(el: ET.Element) -> str:
-    """The prose of `el` and its tail: notes dropped, glosses bracketed."""
+    """The prose of `el` and its tail: notes dropped, glosses bracketed, list items ended with a semicolon."""
     tag = el.tag.removeprefix(TEI)
     tail = el.tail or ""
     if tag == "note":
@@ -75,4 +75,6 @@ def flatten(el: ET.Element) -> str:
     inner = (el.text or "") + "".join(flatten(c) for c in el)
     if tag == "supplied" and el.get("reason") == "explanation":
         return f"[{inner}]{tail}"
+    if tag == "item":
+        return f"{inner}; {tail}"
     return inner + tail

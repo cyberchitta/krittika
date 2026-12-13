@@ -13,7 +13,7 @@ the editor's reading and make none of their own.
 import re
 from dataclasses import dataclass
 
-TOKEN = r"[\ẁ-ͯ]+(?:[-’'][\ẁ-ͯ]+)*(?:\(\?\))?"
+TOKEN = r"[\w\u0300-\u036f]+(?:[-’'][\w\u0300-\u036f]+)*(?:\(\?\))?"
 LIST = rf"{TOKEN}(?:, {TOKEN})*(?:,? and {TOKEN})?"
 UNIT = r"district|territory|province|region|township|division"
 DIRECTION = r"(?:north|south|east|west)(?:-?(?:east|west))?(?:ern)?"

@@ -11,6 +11,8 @@ from pathlib import Path
 
 HEADER_ROW = 2
 ID_FIELD = "Identifier of the resource"
+# DHARMA's ways of writing "no value"; here, empty means unknown.
+MISSING = frozenset({"na", "n/a", "unknown"})
 
 
 @dataclass(frozen=True)
@@ -20,7 +22,7 @@ class Record:
     def get(self, name: str) -> str:
         for key, value in self.fields:
             if key == name:
-                return value.strip()
+                return "" if value.strip().casefold() in MISSING else value.strip()
         raise KeyError(f"metadata has no field {name!r}")
 
     @property

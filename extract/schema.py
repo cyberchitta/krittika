@@ -35,6 +35,41 @@ class Inscription:
 
 
 @dataclass(frozen=True)
+class Grant:
+    grant_id: str
+    ins_id: str
+    parent_grant_id: str
+    grant_type: str
+    object_granted: str
+    extent_raw: str
+    extent_nivartanas: str
+    tax_status: str
+    land_att_id: str
+    locus: str
+    rule: str
+
+
+@dataclass(frozen=True)
+class Donee:
+    donee_id: str
+    grant_id: str
+    name: str
+    father: str
+    grandfather: str
+    gotra: str
+    pravara: str
+    vedic_school: str
+    vedas_studied: str
+    origin_att_id: str
+    relation_to: str
+    role: str
+    is_collective: str
+    collective_count: str
+    locus: str
+    rule: str
+
+
+@dataclass(frozen=True)
 class Attestation:
     att_id: str
     ins_id: str
@@ -50,17 +85,17 @@ class Attestation:
     rule: str
 
 
-def att_id(ins_id: str, locus: str, name_raw: str, occurrence: int) -> str:
+def stable_id(ins_id: str, kind: str, locus: str, name: str, occurrence: int) -> str:
     """A key that survives rebuilds and any change to the parser's rules.
 
-    Human identifications in `review/` point at it. `occurrence` counts the
-    name's appearances in the text at `locus`, not the rule matches, so a
-    rule that finds or reclassifies a mention moves no other key. It changes
-    only when the edition's own text does, which calls for the
-    identification to be looked at again anyway.
+    Human judgments in `review/` point at it. `occurrence` counts the name's
+    appearances in the text at `locus`, not the rule matches, so a rule that
+    finds or reclassifies a mention moves no other key. It changes only when
+    the edition's own text does, which calls for the judgment to be looked
+    at again anyway.
     """
-    key = f"{ins_id}\x1f{locus}\x1f{name_raw}\x1f{occurrence}"
-    return f"{ins_id}-{hashlib.sha256(key.encode()).hexdigest()[:8]}"
+    key = f"{ins_id}\x1f{kind}\x1f{locus}\x1f{name}\x1f{occurrence}"
+    return f"{ins_id}-{kind}{hashlib.sha256(key.encode()).hexdigest()[:8]}"
 
 
 def name_search(name_raw: str) -> str:

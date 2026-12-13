@@ -5,19 +5,25 @@ the editor's English translation, because the TEI does not tag them.
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
+from extract.charter import Rows, rows
 from extract.dharma_mdt import Record, read_sheet
 from extract.dharma_tei import Edition
-from extract.places import mentions
-from extract.schema import Attestation, Inscription, att_id, name_search
+from extract.schema import (
+    Attestation,
+    Donee,
+    Grant,
+    Inscription,
+    name_search,
+    stable_id,
+)
 
 CORPUS = "tfb-vengicalukya-epigraphy"
 TEXT_SHEET = "DHARMA_mdt_VengiCalukya_v01 - Text.tsv"
 ARTEFACT_SHEET = "DHARMA_mdt_VengiCalukya_v01 - conglomerateArtefact.tsv"
 DATE_RANGE = re.compile(r"(\d{3,4})-(\d{3,4})")
-UNKNOWN = {"", "unknown"}
 ARTEFACT_ID = re.compile(r"(CONART\D+)0*(\d+)")
 
 
@@ -25,6 +31,8 @@ ARTEFACT_ID = re.compile(r"(CONART\D+)0*(\d+)")
 class Extract:
     inscriptions: tuple[Inscription, ...]
     attestations: tuple[Attestation, ...]
+    grants: tuple[Grant, ...]
+    donees: tuple[Donee, ...]
 
 
 def extract(corpus_dir: Path) -> Extract:
@@ -46,20 +54,19 @@ def extract(corpus_dir: Path) -> Extract:
     ]
     return Extract(
         inscriptions=tuple(i for i, _ in parts),
-        attestations=tuple(a for _, atts in parts for a in atts),
+        attestations=tuple(a for _, r in parts for a in r.attestations),
+        grants=tuple(g for _, r in parts for g in r.grants),
+        donees=tuple(d for _, r in parts for d in r.donees),
     )
 
 
 def _inscription(
     text: Record, artefacts: dict[tuple[str, int], Record], edition: Edition | None
-) -> tuple[Inscription, tuple[Attestation, ...]]:
+) -> tuple[Inscription, Rows]:
     artefact = artefacts[_artefact_key(text.get("ID of the conglomerate artefact"))]
-    low, high = _date_range(text)
-    findspot = _findspot(text.id, artefact.get("Place of discovery"), low, high)
-    attestations = (
-        *((findspot,) if findspot else ()),
-        *(_translation_attestations(text.id, edition, low, high) if edition else ()),
-    )
+    dates = _date_range(text)
+    findspot = _findspot(text.id, artefact.get("Place of discovery"), dates)
+    charter = rows(text.id, edition, dates) if edition else Rows((), (), ())
     inscription = Inscription(
         ins_id=text.id,
         corpus=CORPUS,
@@ -74,9 +81,9 @@ def _inscription(
         dynasty="",
         ruler="",
         regnal_year="",
-        date_ce_min=low,
-        date_ce_max=high,
-        date_basis="editor's assignment" if low else "",
+        date_ce_min=dates[0],
+        date_ce_max=dates[1],
+        date_basis="editor's assignment" if dates[0] else "",
         date_confidence="",
         date_evidence_raw=text.get("Date evidence"),
         date_certainty_raw=text.get("Date certainty"),
@@ -84,7 +91,10 @@ def _inscription(
         findspot_att_id=findspot.att_id if findspot else "",
         authenticity="",
     )
-    return inscription, attestations
+    return inscription, replace(
+        charter,
+        attestations=(*((findspot,) if findspot else ()), *charter.attestations),
+    )
 
 
 def _artefact_key(raw: str) -> tuple[str, int]:
@@ -106,55 +116,21 @@ def _date_range(text: Record) -> tuple[str, str]:
     return match.group(1), match.group(2)
 
 
-def _findspot(ins_id: str, place: str, low: str, high: str) -> Attestation | None:
-    if place.casefold() in UNKNOWN:
+def _findspot(ins_id: str, place: str, dates: tuple[str, str]) -> Attestation | None:
+    if not place:
         return None
-    locus = "metadata: Place of discovery"
-    return _attestation(
-        ins_id, place, "findspot", "", locus, "metadata", (low, high), 1
-    )
-
-
-def _translation_attestations(
-    ins_id: str, edition: Edition, low: str, high: str
-) -> tuple[Attestation, ...]:
-    return tuple(
-        _attestation(
-            ins_id,
-            m.name,
-            m.role,
-            m.container,
-            f"translation {p.lines}",
-            m.rule,
-            (low, high),
-            p.text.count(m.name, 0, m.start) + 1,
-        )
-        for p in edition.translation
-        for m in mentions(p.text)
-    )
-
-
-def _attestation(
-    ins_id: str,
-    name: str,
-    role: str,
-    container: str,
-    locus: str,
-    rule: str,
-    dates: tuple[str, str],
-    occurrence: int,
-) -> Attestation:
+    where = "metadata: Place of discovery"
     return Attestation(
-        att_id=att_id(ins_id, locus, name, occurrence),
+        att_id=stable_id(ins_id, "a", where, place, 1),
         ins_id=ins_id,
-        name_raw=name,
-        name_search=name_search(name),
-        name_role=role,
-        container_raw=container,
+        name_raw=place,
+        name_search=name_search(place),
+        name_role="findspot",
+        container_raw="",
         neighbours_raw="",
         water_raw="",
         date_ce_min=dates[0],
         date_ce_max=dates[1],
-        locus=locus,
-        rule=rule,
+        locus=where,
+        rule="metadata",
     )

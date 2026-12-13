@@ -1,0 +1,211 @@
+"""Turn one charter's English translation into attestation, grant and donee rows.
+
+Corpus modules supply the inscription's identity and dates; this module
+applies the place and donee rules and links their results through IDs.
+One grant row is made per charter that grants something to someone. A
+charter recording several separate gifts, or sub-grants, gets only the
+first for now: splitting them is a later rule.
+"""
+
+import re
+from dataclasses import dataclass
+
+from extract.dharma_tei import Edition, Paragraph
+from extract.donees import Collective, DoneeMention, collectives, donees
+from extract.places import Mention, mentions
+from extract.schema import Attestation, Donee, Grant, name_search, stable_id
+
+EXEMPT = re.compile(
+    r"\b(?:remission of all taxes|exempt(?:ion)? from all (?:taxes|burdens)|exemption from all taxes)\b"
+)
+EXTENT = re.compile(
+    r"\[?\b(?:sufficient\]? for sowing\]?|sowable with) [^,.;]*?"
+    r"\b(?:khaṇḍik[aā]s?|nivartanas?|puṭṭis?|tūmus?|maṟuntrus?)\b"
+    r"(?: of [a-z]+(?: seed)?)?"
+)
+COUNTS = {
+    "two": 2,
+    "three": 3,
+    "four": 4,
+    "five": 5,
+    "six": 6,
+    "seven": 7,
+    "eight": 8,
+    "nine": 9,
+    "ten": 10,
+    "eleven": 11,
+    "twelve": 12,
+    "twenty": 20,
+    "twenty-four": 24,
+    "thirty": 30,
+    "thirty-two": 32,
+    "forty": 40,
+    "fifty": 50,
+    "hundred": 100,
+    "a hundred": 100,
+}
+
+
+@dataclass(frozen=True)
+class Rows:
+    attestations: tuple[Attestation, ...]
+    grants: tuple[Grant, ...]
+    donees: tuple[Donee, ...]
+
+
+@dataclass(frozen=True)
+class Placed:
+    """A mention with the row it became, so donees can point at it."""
+
+    paragraph: int
+    mention: Mention
+    row: Attestation
+
+
+def rows(ins_id: str, edition: Edition, dates: tuple[str, str]) -> Rows:
+    placed = [
+        Placed(i, m, _attestation(ins_id, p, m, dates))
+        for i, p in enumerate(edition.translation)
+        for m in mentions(p.text)
+    ]
+    grant = _grant(ins_id, edition, placed)
+    people = _donees(ins_id, edition, placed, grant.grant_id)
+    gives = bool(grant.land_att_id or people)
+    return Rows(
+        attestations=tuple(p.row for p in placed),
+        grants=(grant,) if gives else (),
+        donees=people if gives else (),
+    )
+
+
+def locus(paragraph: Paragraph) -> str:
+    return f"translation {paragraph.lines}"
+
+
+def _attestation(
+    ins_id: str, p: Paragraph, m: Mention, dates: tuple[str, str]
+) -> Attestation:
+    where = locus(p)
+    return Attestation(
+        att_id=stable_id(
+            ins_id, "a", where, m.name, p.text.count(m.name, 0, m.start) + 1
+        ),
+        ins_id=ins_id,
+        name_raw=m.name,
+        name_search=name_search(m.name),
+        name_role=m.role,
+        container_raw=m.container,
+        neighbours_raw="",
+        water_raw="",
+        date_ce_min=dates[0],
+        date_ce_max=dates[1],
+        locus=where,
+        rule=m.rule,
+    )
+
+
+def _grant(ins_id: str, edition: Edition, placed: list[Placed]) -> Grant:
+    land = next((p for p in placed if p.mention.role == "granted"), None)
+    text = " ".join(p.text for p in edition.translation)
+    extent = EXTENT.search(text)
+    return Grant(
+        grant_id=f"{ins_id}-g1",
+        ins_id=ins_id,
+        parent_grant_id="",
+        grant_type="",
+        object_granted={"settlement": "village", "field": "field"}.get(
+            land.mention.kind, ""
+        )
+        if land
+        else "",
+        extent_raw=extent.group() if extent else "",
+        extent_nivartanas="",
+        tax_status="exempt" if EXEMPT.search(text) else "",
+        land_att_id=land.row.att_id if land else "",
+        locus=land.row.locus if land else "",
+        rule=land.mention.rule if land else "",
+    )
+
+
+def _donees(
+    ins_id: str, edition: Edition, placed: list[Placed], grant_id: str
+) -> tuple[Donee, ...]:
+    people = [
+        _person(ins_id, i, p, d, placed, grant_id)
+        for i, p in enumerate(edition.translation)
+        for d in donees(p.text)
+    ]
+    if people:
+        return tuple(people)
+    groups = [(p, c) for p in edition.translation for c in collectives(p.text)]
+    counted = [(p, c) for p, c in groups if c.count_raw]
+    # "to be donated to Brahmins" recurs through a charter; one group is one donee.
+    return tuple(_group(ins_id, p, c, grant_id) for p, c in (counted or groups[:1]))
+
+
+def _person(
+    ins_id: str,
+    i: int,
+    p: Paragraph,
+    d: DoneeMention,
+    placed: list[Placed],
+    grant_id: str,
+) -> Donee:
+    origin = next(
+        (
+            x.row.att_id
+            for x in placed
+            if x.paragraph == i and x.mention.start == d.residence_start
+        ),
+        "",
+    )
+    where = locus(p)
+    return Donee(
+        donee_id=stable_id(
+            ins_id, "d", where, d.name, p.text.count(d.name, 0, d.start) + 1
+        ),
+        grant_id=grant_id,
+        name=d.name,
+        father=d.father,
+        grandfather=d.grandfather,
+        gotra=d.gotra_raw,
+        pravara="",
+        vedic_school=d.school_raw,
+        vedas_studied="",
+        origin_att_id=origin,
+        relation_to="",
+        role="",
+        is_collective="false",
+        collective_count="",
+        locus=where,
+        rule="donee",
+    )
+
+
+def _group(ins_id: str, p: Paragraph, c: Collective, grant_id: str) -> Donee:
+    where = locus(p)
+    count = (
+        COUNTS.get(c.count_raw.casefold(), "")
+        if not c.count_raw.isdigit()
+        else int(c.count_raw)
+    )
+    return Donee(
+        donee_id=stable_id(
+            ins_id, "d", where, "Brahmins", p.text.count("Brahmins", 0, c.start) + 1
+        ),
+        grant_id=grant_id,
+        name="",
+        father="",
+        grandfather="",
+        gotra=c.gotra_raw,
+        pravara="",
+        vedic_school=c.school_raw,
+        vedas_studied="",
+        origin_att_id="",
+        relation_to="",
+        role="",
+        is_collective="true",
+        collective_count=str(count),
+        locus=where,
+        rule="collective",
+    )
