@@ -17,6 +17,12 @@ TOKEN = r"[\w\u0300-\u036f]+(?:[-’'][\w\u0300-\u036f]+)*(?:\(\?\))?"
 LIST = rf"{TOKEN}(?:, {TOKEN})*(?:,? and {TOKEN})?"
 UNIT = r"district|territory|province|region|township|division"
 DIRECTION = r"(?:north|south|east|west)(?:-?(?:east|west))?(?:ern)?"
+WATER = r"pond|tank|reservoir|lake|channel|stream"
+# "To the east,", "On the northwest," and "To the east and to the south,";
+# "Tot he" is a typo in 00063.
+TO_THE = (
+    rf"\b(?:[Tt]o the|[Oo]n the|Tot he) {DIRECTION}(?: and (?:to the )?{DIRECTION})*"
+)
 
 
 @dataclass(frozen=True)
@@ -24,10 +30,12 @@ class Cue:
     rule: str
     pattern: re.Pattern[str]
     kind: str
+    # Take in the capitalised words either side: "the Kavi Alambu field".
+    multiword: bool
 
 
-def _cue(rule: str, pattern: str, kind: str) -> Cue:
-    return Cue(rule, re.compile(pattern), kind)
+def _cue(rule: str, pattern: str, kind: str, *, multiword: bool = False) -> Cue:
+    return Cue(rule, re.compile(pattern), kind, multiword)
 
 
 CUES: tuple[Cue, ...] = (
@@ -39,7 +47,11 @@ CUES: tuple[Cue, ...] = (
     _cue(
         "hamlets-named", rf"\bhamlets? (?:named|called) (?P<names>{LIST})", "settlement"
     ),
-    _cue("the-village", rf"\bthe village (?P<names>{TOKEN})", "settlement"),
+    _cue(
+        "the-village",
+        rf"(?:\bthe village |\[the villages?\] )(?P<names>{LIST})",
+        "settlement",
+    ),
     _cue("field-named", rf"\bfield (?:named|called) (?P<names>{TOKEN})", "field"),
     _cue("unit-after", rf"\b(?P<names>{TOKEN}) (?P<unit>{UNIT})\b", "unit"),
     _cue("unit-before", rf"\b(?:{UNIT}) (?:\[[^\]]+\] )?(?P<names>{TOKEN})", "unit"),
@@ -58,12 +70,44 @@ CUES: tuple[Cue, ...] = (
         rf"\bborder of (?:the village (?:named )?)?(?P<names>{TOKEN})",
         "settlement",
     ),
+    _cue(
+        "fields-of",
+        rf"\b(?:perimeter of|fields(?: \[[^\]]+\])? (?:of|in)|juncture of) "
+        rf"(?:this settlement,? (?:and )?)?(?:\[the villages?\] )?(?P<names>{LIST})",
+        "settlement",
+    ),
+    _cue("between", rf"\bbetween (?P<names>{TOKEN} and {TOKEN})", "settlement"),
+    _cue("road-to", rf"\broad to (?P<names>{TOKEN})", "settlement"),
+    _cue("field-in", rf"\bfield in (?P<names>{TOKEN})", "settlement"),
+    _cue(
+        "boundary-bare",
+        rf"{TO_THE}(?:,| is| are)(?: the (?:border|boundary) is)?(?: it is)?(?: up to)? "
+        rf"(?P<names>{LIST})",
+        "boundary",
+        multiword=True,
+    ),
+    _cue(
+        "border-is",
+        rf"\b(?:border|boundary) is (?:up to )?(?P<names>{LIST})",
+        "boundary",
+    ),
+    _cue(
+        "water-named", rf"\b(?:{WATER})s? (?:named|called) (?P<names>{LIST})", "water"
+    ),
+    _cue(
+        "water-after", rf"\b(?P<names>{TOKEN}) (?:{WATER})\b", "water", multiword=True
+    ),
+    _cue("field-after", rf"\b(?P<names>{TOKEN}) field\b", "field", multiword=True),
+    _cue("river-named", rf"\briver (?:named|called) (?P<names>{TOKEN})", "river"),
     _cue("river-after", rf"\b(?P<names>{TOKEN}) river\b", "river"),
     _cue("river-before", rf"\b(?:the )?\[?river\]? (?P<names>{TOKEN})", "river"),
 )
 
 BOUNDARY = re.compile(
-    rf"\b(?:to the {DIRECTION}|{DIRECTION} (?:boundary|border|demarcation)|boundaries)\b",
+    # "on the northern bank" locates, so "on the" counts only before a comma.
+    rf"\b(?:(?:to the|tot he) {DIRECTION}\b|on the {DIRECTION},"
+    rf"|(?:{DIRECTION} (?:boundary|border|demarcation)"
+    rf"|(?:boundary|border) on the {DIRECTION}|boundaries)\b)",
     re.IGNORECASE,
 )
 RESIDENCE = re.compile(
@@ -71,6 +115,14 @@ RESIDENCE = re.compile(
 )
 GRANT = re.compile(r"\b(?:given|granted|donated|bestowed|gave|give|grant)\b")
 CLAUSE_BREAK = re.compile(r"[.;:—]")
+
+
+# Capitalised words a cue can catch that name no place: sentence openers, and
+# "Brahmin" in "the Kuduti Brahmin field".
+NOT_NAMES = frozenset(
+    {"A", "An", "To", "The", "This", "That", "His", "Her", "Its"}
+    | {"Brahmin", "Brahmins", "Brahmin’s"}
+)
 
 
 @dataclass(frozen=True)
@@ -101,8 +153,11 @@ def _matches(cue: Cue, text: str) -> list[Mention]:
 def _split(cue: Cue, match: re.Match[str], text: str) -> list[Mention]:
     offset = match.start("names")
     names = [
-        (m.group(), offset + m.start())
+        _widen(text, offset + m.start(), offset + m.end())
+        if cue.multiword
+        else (m.group(), offset + m.start())
         for m in re.finditer(TOKEN, match.group("names"))
+        if _is_name(m.group())
     ]
     return [
         Mention(
@@ -116,9 +171,24 @@ def _split(cue: Cue, match: re.Match[str], text: str) -> list[Mention]:
             else "",
         )
         for name, start in names
-        if name[0].isupper()
-        and name not in {"To", "The", "This", "That", "His", "Her", "Its"}
     ]
+
+
+def _is_name(word: str) -> bool:
+    return word[0].isupper() and word not in NOT_NAMES
+
+
+LEFT_WORD = re.compile(rf"(?<![\ẁ-ͯ])({TOKEN}) $")
+RIGHT_WORD = re.compile(rf" ({TOKEN})")
+
+
+def _widen(text: str, start: int, end: int) -> tuple[str, int]:
+    """Grow a one-word name over the capitalised words beside it."""
+    while (left := LEFT_WORD.search(text, 0, start)) and _is_name(left.group(1)):
+        start = left.start(1)
+    while (right := RIGHT_WORD.match(text, end)) and _is_name(right.group(1)):
+        end = right.end(1)
+    return text[start:end], start
 
 
 def _clause_before(text: str, start: int) -> str:
@@ -132,7 +202,7 @@ def _role(cue: Cue, text: str, start: int) -> str:
     if cue.kind == "river":
         return "river"
     before = _clause_before(text, start)
-    if cue.rule == "border-of" or BOUNDARY.search(before):
+    if cue.kind == "boundary" or cue.rule == "border-of" or BOUNDARY.search(before):
         return "boundary"
     if cue.rule in ("resident-of", "residing-in") or RESIDENCE.search(before):
         return "residence"

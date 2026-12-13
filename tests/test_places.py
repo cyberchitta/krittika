@@ -75,3 +75,75 @@ def test_a_mention_no_rule_places_is_kept_without_a_role() -> None:
     assert table("There is a village named Vleṇṭūra.") == [
         ("Vleṇṭūra", "named", "", ""),
     ]
+
+
+def test_bare_names_after_a_direction() -> None:
+    text = (
+        "Its bordering villages are as follows. To the east, Krāpa. To the west "
+        "and to the north, Kḻocce and Ḍoḍu. Tot he north, Īṁpaṟṟu. To the south, "
+        "the border is Koṇṭhama."
+    )
+    assert table(text) == [
+        ("Krāpa", "boundary-bare", "boundary", ""),
+        ("Kḻocce", "boundary-bare", "boundary", ""),
+        ("Ḍoḍu", "boundary-bare", "boundary", ""),
+        ("Īṁpaṟṟu", "boundary-bare", "boundary", ""),
+        ("Koṇṭhama", "boundary-bare", "boundary", ""),
+    ]
+
+
+def test_named_water_and_fields_keep_every_word() -> None:
+    text = (
+        "To the east and south, the Viḷaṭṭura Kuṭi field. To the west, the pond "
+        "named Goḻāva. On the northwest, the Enu pond [guṇṭa]."
+    )
+    assert table(text) == [
+        ("Viḷaṭṭura Kuṭi", "field-after", "boundary", ""),
+        ("Goḻāva", "water-named", "boundary", ""),
+        ("Enu", "water-after", "boundary", ""),
+    ]
+
+
+def test_the_fields_of_a_neighbouring_village() -> None:
+    text = (
+        "To the east, a mound [dūba] in the centre of the Yisupakaṭṭala tank "
+        "[ceṟuvu] at the verge of the fields of [the village] Maṇḍayūru. To the "
+        "southeast, the triple junction at the borders of the fields [bola-garusu] "
+        "of this settlement, Billemapeddapūṇḍi and Nerapula."
+    )
+    assert [(n, rule, role) for n, rule, role, _ in table(text)] == [
+        ("Yisupakaṭṭala", "water-after", "boundary"),
+        ("Maṇḍayūru", "the-village", "boundary"),
+        ("Billemapeddapūṇḍi", "fields-of", "boundary"),
+        ("Nerapula", "fields-of", "boundary"),
+    ]
+
+
+def test_a_bank_or_a_sentence_opener_is_no_boundary() -> None:
+    text = (
+        "to Svāmiśarman, a resident of Intrapura, on the northern bank of the "
+        "[river] Kr̥ṣṇa-biṇṇā. A field demarcated with these four boundaries."
+    )
+    assert [(n, role) for n, _, role, _ in table(text)] == [
+        ("Intrapura", "residence"),
+        ("Kr̥ṣṇa-biṇṇā", "river"),
+    ]
+
+
+def test_neighbours_named_by_roads_junctures_and_rivers() -> None:
+    text = (
+        "To the east, the river named Kaḷḷeṟu. To the west, it is up to the border "
+        "between Mroṁgu and Ṟāyi. To the southeast, the triple boundary juncture of "
+        "Mrontukaṟṟu, Bālūru and Raṇastipūṇḍi. To the east of the road to Nidubaṁṟu. "
+        "To the south of the Brahmin field in Revadistana."
+    )
+    assert [(n, rule, role) for n, rule, role, _ in table(text)] == [
+        ("Kaḷḷeṟu", "river-named", "river"),
+        ("Mroṁgu", "between", "boundary"),
+        ("Ṟāyi", "between", "boundary"),
+        ("Mrontukaṟṟu", "fields-of", "boundary"),
+        ("Bālūru", "fields-of", "boundary"),
+        ("Raṇastipūṇḍi", "fields-of", "boundary"),
+        ("Nidubaṁṟu", "road-to", "boundary"),
+        ("Revadistana", "field-in", "boundary"),
+    ]
