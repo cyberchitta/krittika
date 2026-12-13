@@ -177,3 +177,24 @@ def test_a_donee_opening_a_sentence_with_his_title() -> None:
         "given the village. To that Gaṇḍanārāyaṇa I have granted the village."
     )
     assert [d.name for d in donees(text)] == ["Cāmyanaśarman", "Gaṇḍanārāyaṇa"]
+
+
+def test_a_list_of_shares_one_sentence_each() -> None:
+    text = (
+        "And thus follow the recipients. To Yajñaśarman, resident of majestic "
+        "Vaṁgipaṟu, three shares.; To the Kramavid Doṇeya of the Gautama gotra, one "
+        "share.; to the Dvivedin Revama of the Cikita gotra, two shares."
+    )
+    assert [(n, g) for n, g, _, _, _, _ in fields(text)] == [
+        ("Yajñaśarman", ""),
+        ("Doṇeya", "Gautama"),
+        ("Revama", "Cikita"),
+    ]
+
+
+def test_an_editors_note_on_a_word_is_no_donee() -> None:
+    text = (
+        "we have presented the village to Revaśarman, two shares; the word, one "
+        "believes, is equivalent to Sanskrit vāstavya; to Kappaśarman, one share."
+    )
+    assert [d.name for d in donees(text)] == ["Revaśarman", "Kappaśarman"]

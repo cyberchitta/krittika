@@ -20,11 +20,11 @@ UPPER = "A-ZĀĪŪĒŌṚṜḶḸṢŚṆṄÑḌṬḤṀḺṞḎṮ"
 LETTER = r"[\w\u0300-\u036f]"
 CAP = rf"[{UPPER}]{LETTER}*(?:[-’']{LETTER}+)*(?:\(\?\))?"
 GRANT_SENTENCE = re.compile(
-    r"[^.]*\b(?:given|granted|donated|donation|bestowed|gave|give|grant)\b[^.]*"
+    r"[^.]*\b(?:given|granted|donated|donation|bestowed|gave|give|grant|shares?)\b[^.]*"
 )
 DETERMINER = (
     r"the|a|his|this|that|these|those|clever|worthy|celebrated|powerful|divine|"
-    r"caturvedin|dvivedin"
+    r"caturvedin|dvivedin|kramavid"
 )
 START = re.compile(
     rf"\b[Tt]o (?:(?:{DETERMINER}) )?(?:[a-z]+-[a-z]+ )?(?P<run>(?:{CAP}(?: \[[^\]]+\])? )*{CAP})(?P<next> [\w\u0300-\u036f]+)?"
@@ -58,6 +58,7 @@ NOT_AFTER = frozenset(
         "birth",
         "comparable",
         "equal",
+        "equivalent",
         "is",
         "as",
         "become",
@@ -82,7 +83,7 @@ INSTITUTION = frozenset({"temple", "monastery"})
 # editor writes a regnal number in brackets, "[I]", so a bare "I" is never one.
 HONORIFIC = frozenset(
     {"Reverend", "Master", "Lord", "Venerable", "His", "Reverence", "Majesty"}
-    | {"Minister", "I"}
+    | {"Minister", "Kramavid", "Dvivedin", "Trivedin", "Caturvedin", "I"}
 )
 
 NUMBER = (
