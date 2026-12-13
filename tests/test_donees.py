@@ -81,3 +81,51 @@ def test_no_donee_outside_a_sentence_that_grants() -> None:
 def test_a_counted_group_of_brahmins() -> None:
     text = "we have given the village to forty Brahmins, residents of Pogganūra."
     assert [(c.count_raw, c.gotra_raw) for c in collectives(text)] == [("forty", "")]
+
+
+def test_a_donee_named_after_his_lineage() -> None:
+    text = (
+        "This Viṣamasiddhi, the son of His Majesty Jayasiṁha Vallabha, has given to "
+        "the grandson of Śaṅkaraśarman, son of Revaśarman, namely Vr̥ddhaśarman, a "
+        "resident of Vaṁgipaṟu of the Hārīta gotra."
+    )
+    assert fields(text) == [
+        ("Vr̥ddhaśarman", "Hārīta", "", "Vaṁgipaṟu", "Revaśarman", "Śaṅkaraśarman"),
+    ]
+
+
+def test_brothers_named_after_their_lineage_share_it() -> None:
+    text = (
+        "we have given it to the grandsons of Mitrayaśas, the sons of Viṣṇuyaśas, "
+        "namely to Svāmiyaśas and Viṣṇuyaśas of the Vatsa gotra."
+    )
+    assert [(n, g, f, gf) for n, g, _, _, f, gf in fields(text)] == [
+        ("Svāmiyaśas", "Vatsa", "Viṣṇuyaśas", "Mitrayaśas"),
+        ("Viṣṇuyaśas", "Vatsa", "Viṣṇuyaśas", "Mitrayaśas"),
+    ]
+
+
+def test_a_gotra_written_on_the_grandfather_is_the_donees() -> None:
+    text = (
+        "To the grandson of Devaśarman—a resident of Pasiṇḍipaṟu belonging to the "
+        "Taittirīya school and the Bhāradvāja gotra—and son of Droṇamaṇḍa, namely Govindaśarman, who is "
+        "familiar with many disciplines, we have given the village."
+    )
+    assert fields(text) == [
+        (
+            "Govindaśarman",
+            "Bhāradvāja",
+            "Taittirīya school",
+            "",
+            "Droṇamaṇḍa",
+            "Devaśarman",
+        ),
+    ]
+
+
+def test_a_king_named_after_his_lineage_is_no_donee() -> None:
+    text = (
+        "the younger brother of Satyāśraya, who gave much—he, namely King "
+        "Viṣṇuvardhana, versed in many sciences."
+    )
+    assert donees(text) == ()
