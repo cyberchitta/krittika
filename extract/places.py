@@ -39,6 +39,15 @@ def _cue(rule: str, pattern: str, kind: str, *, multiword: bool = False) -> Cue:
 
 
 CUES: tuple[Cue, ...] = (
+    # "Greetings from the majestic residence at X", "while stationed at X".
+    # A bare "From X" opens a line of the genealogy, so it needs "residence at".
+    _cue(
+        "issued-from",
+        r"(?:\bGreetings from (?:the )?|\b[Ff]rom the (?=(?:majestic )?(?:residence|encampment) at)"
+        r"|\bstationed at |\bat the court in )"
+        rf"(?:majestic )?(?:(?:residence|encampment) at )?(?:majestic )?(?P<names>{TOKEN})",
+        "settlement",
+    ),
     _cue(
         "named",
         rf"\b(?:village|town)s? (?:named|called) (?P<names>{LIST})",
@@ -211,6 +220,8 @@ def _role(cue: Cue, text: str, start: int) -> str:
         return "administrative unit"
     if cue.kind == "river":
         return "river"
+    if cue.rule == "issued-from":
+        return "place of issue"
     before = _clause_before(text, start)
     if cue.rule in ("resident-of", "residing-in") or RESIDENCE.search(before):
         return "residence"

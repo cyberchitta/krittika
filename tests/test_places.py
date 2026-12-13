@@ -195,3 +195,19 @@ def test_a_field_to_the_south_of_a_village_lies_beside_it() -> None:
         ("Pāṁbaṟṟu", "grant locality"),
         ("Bhariya", "granted"),
     ]
+
+
+def test_the_place_the_charter_is_issued_from() -> None:
+    text = (
+        "Greetings from the residence at majestic Asanapura. From the majestic "
+        "encampment at Vijayavāṭa. Greetings from the majestic Udayapura of victory. "
+        "while stationed at Kurumarathyā,, While residing at the court in majestic "
+        "Kallūra, From Parikṣit, Janamejaya. Greetings from the victorious army camp."
+    )
+    assert [(n, role) for n, _, role, _ in table(text)] == [
+        ("Asanapura", "place of issue"),
+        ("Vijayavāṭa", "place of issue"),
+        ("Udayapura", "place of issue"),
+        ("Kurumarathyā", "place of issue"),
+        ("Kallūra", "place of issue"),
+    ]
