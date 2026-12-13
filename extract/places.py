@@ -77,9 +77,12 @@ CUES: tuple[Cue, ...] = (
         rf"\b(?:resident|inhabitant|native)s? of (?:the village (?:named )?)?(?P<names>{TOKEN})",
         "settlement",
     ),
+    # Not the first word of a district's name: "who reside in Velanāṇṭi Palliya
+    # district" addresses the district's householders.
     _cue(
         "residing-in",
-        rf"\b(?:residing|who resides?|living|dwelling) in (?:the village (?:named )?)?(?P<names>{TOKEN})",
+        rf"\b(?:residing|who resides?|living|dwelling) in (?:the village (?:named )?)?"
+        rf"(?P<names>(?>{TOKEN}))(?! {TOKEN} (?:{UNIT})\b)",
         "settlement",
     ),
     _cue(

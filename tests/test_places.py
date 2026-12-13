@@ -254,3 +254,14 @@ def test_a_unit_named_after_its_word_contains_the_village() -> None:
 
 def test_the_country_of_a_eulogy_is_not_read() -> None:
     assert table("he protected the country of Veṅgī") == []
+
+
+def test_householders_of_a_district_named_in_two_words_reside_nowhere() -> None:
+    text = (
+        "the householders who reside in Northern Kaṇḍerṟvāḍi district [viṣaya]; "
+        "the overseers who reside in the village named Ḻūḷā"
+    )
+    assert [(n, role) for n, _, role, _ in table(text)] == [
+        ("Kaṇḍerṟvāḍi", "administrative unit"),
+        ("Ḻūḷā", "residence"),
+    ]
