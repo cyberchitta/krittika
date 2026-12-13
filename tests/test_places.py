@@ -160,6 +160,7 @@ def test_a_village_that_locates_a_given_field_was_not_itself_given() -> None:
     )
     assert [(n, role) for n, _, role, _ in table(text)] == [
         ("Nutulapaṟu", "grant locality"),
+        ("Karma", "administrative unit"),
         ("Magāvaḍu", "grant locality"),
         ("Koṇḍakaḻipḻola", "grant locality"),
         ("Nātavāḍi", "administrative unit"),
@@ -211,3 +212,45 @@ def test_the_place_the_charter_is_issued_from() -> None:
         ("Kurumarathyā", "place of issue"),
         ("Kallūra", "place of issue"),
     ]
+
+
+def test_a_district_written_before_the_village_contains_it() -> None:
+    text = (
+        "In the Pḻolnāṇḍu district [viṣaya], at the village named Jaḷayūru. "
+        "In the district [viṣaya] Kanṟeṟuvāṭi there is a village named Vleṇṭūra. "
+        "At the village of Kākaṇḍipaṟṟu in Aṣṭami district [viṣaya], the field."
+    )
+    assert [(n, c) for n, _, _, c in table(text)] == [
+        ("Pḻolnāṇḍu", ""),
+        ("Jaḷayūru", "Pḻolnāṇḍu district [viṣaya]"),
+        ("Kanṟeṟuvāṭi", ""),
+        ("Vleṇṭūra", "district [viṣaya] Kanṟeṟuvāṭi"),
+        ("Kākaṇḍipaṟṟu", "Aṣṭami district [viṣaya]"),
+        ("Aṣṭami", ""),
+    ]
+
+
+def test_a_unit_named_after_its_word_contains_the_village() -> None:
+    text = (
+        "the village Cendaṟura in [the district] Kammarāṣṭra; the village Kāṭlapaṟṟu "
+        "in the district [viṣaya] called the Veṅgī-thousand; the village Koṇeki in "
+        "Paḷḷi country [rāṣṭra]; the village called by the name Musinikuṇḍa in the "
+        "prosperous Toṁka-Nātavāḍi district [viṣaya]; the village named Niḍubaṟu "
+        "[which lies] in [the district] Gaṇḍeṟuvāḍi."
+    )
+    assert [(n, r, c) for n, _, r, c in table(text)] == [
+        ("Cendaṟura", "", "[the district] Kammarāṣṭra"),
+        ("Kammarāṣṭra", "administrative unit", ""),
+        ("Kāṭlapaṟṟu", "", "district [viṣaya] called the Veṅgī-thousand"),
+        ("Veṅgī-thousand", "administrative unit", ""),
+        ("Koṇeki", "", "Paḷḷi country [rāṣṭra]"),
+        ("Paḷḷi", "administrative unit", ""),
+        ("Musinikuṇḍa", "", "Toṁka-Nātavāḍi district [viṣaya]"),
+        ("Toṁka-Nātavāḍi", "administrative unit", ""),
+        ("Niḍubaṟu", "", "[the district] Gaṇḍeṟuvāḍi"),
+        ("Gaṇḍeṟuvāḍi", "administrative unit", ""),
+    ]
+
+
+def test_the_country_of_a_eulogy_is_not_read() -> None:
+    assert table("he protected the country of Veṅgī") == []

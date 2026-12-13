@@ -16,6 +16,12 @@ from dataclasses import dataclass
 TOKEN = r"[\w\u0300-\u036f]+(?:[-’'][\w\u0300-\u036f]+)*(?:\(\?\))?"
 LIST = rf"{TOKEN}(?:, {TOKEN})*(?:,? and {TOKEN})?"
 UNIT = r"district|territory|province|region|township|division"
+# "district [viṣaya] Kanṟeṟuvāṭi", "[the district] Kammarāṣṭra", "[the region
+# called] Vāgaṟu", "district [viṣaya] called the Veṅgī-thousand", "township
+# [mahā-grāma] of Mannakeda".
+UNIT_BEFORE = (
+    rf"(?:{UNIT})(?: called)?\]? (?:\[[^\]]+\] )?(?:(?:called|named)(?: the)? |of )?"
+)
 DIRECTION = r"(?:north|south|east|west)(?:-?(?:east|west))?(?:ern)?"
 WATER = r"pond|tank|reservoir|lake|channel|stream"
 # "To the east,", "On the northwest," and "To the east and to the south,";
@@ -50,7 +56,7 @@ CUES: tuple[Cue, ...] = (
     ),
     _cue(
         "named",
-        rf"\b(?:village|town)s? (?:named|called) (?P<names>{LIST})",
+        rf"\b(?:village|town)s? (?:named|called(?: by the name)?) (?P<names>{LIST})",
         "settlement",
     ),
     _cue(
@@ -58,12 +64,14 @@ CUES: tuple[Cue, ...] = (
     ),
     _cue(
         "the-village",
-        rf"(?:\bthe village |\[the villages?\] )(?P<names>{LIST})",
+        rf"(?:\bthe village (?:of )?|\[the villages?\] )(?P<names>{LIST})",
         "settlement",
     ),
     _cue("field-named", rf"\bfield (?:named|called) (?P<names>{TOKEN})", "field"),
     _cue("unit-after", rf"\b(?P<names>{TOKEN}) (?P<unit>{UNIT})\b", "unit"),
-    _cue("unit-before", rf"\b(?:{UNIT}) (?:\[[^\]]+\] )?(?P<names>{TOKEN})", "unit"),
+    _cue("unit-before", rf"(?:\[the |\b){UNIT_BEFORE}(?P<names>{TOKEN})", "unit"),
+    # Only "in X country": "the country of Veṅgī" is the eulogy's, which is not read.
+    _cue("country-in", rf"\bin (?P<names>{TOKEN}) country\b", "unit"),
     _cue(
         "resident-of",
         rf"\b(?:resident|inhabitant|native)s? of (?:the village (?:named )?)?(?P<names>{TOKEN})",
@@ -185,7 +193,7 @@ def _split(cue: Cue, match: re.Match[str], text: str) -> list[Mention]:
             kind=cue.kind,
             rule=cue.rule,
             role=_role(cue, text, start),
-            container=_container(text, start + len(name))
+            container=_container(text, start, start + len(name))
             if cue.kind == "settlement"
             else "",
         )
@@ -256,12 +264,32 @@ AT_VILLAGE = re.compile(r"\bat (?:the village (?:named |called )?|\[the village\
 SIDE_OF_IT = re.compile(rf"\bin the {DIRECTION} direction\b")
 
 
-CONTAINER = re.compile(
-    rf"^,? (?:\[located\] |located )?(?:with)?in (?:the )?(?P<raw>{TOKEN} (?:{UNIT})(?: \[[^\]]+\])?)"
+# A unit as written, gloss and all: "Guddavādi district [viṣaya]", "Paḷḷi
+# country [rāṣṭra]", "[the district] Kammarāṣṭra".
+UNIT_PHRASE = (
+    rf"{TOKEN} (?:{UNIT}|country)(?: \[[^\]]+\])?|(?:\[the )?{UNIT_BEFORE}{TOKEN}"
+)
+# After the village: "X in Y district", "X [which lies] in [the district] Y".
+CONTAINER_AFTER = re.compile(
+    r"^,? (?:\[which lies\] |\[located\] |located )?(?:with)?in (?:the )?"
+    rf"(?:prosperous )?(?P<raw>{UNIT_PHRASE})"
+)
+# Before it: "In the Y district [viṣaya], at the village named X",
+# "namely Y district, at the village named X".
+CONTAINER_BEFORE = re.compile(
+    rf"\b(?:[Ii]n|namely) (?:the )?(?P<raw>{UNIT_PHRASE}),? (?:at |there is )?"
+    r"(?:a |the )?(?:village|hamlet)s? (?:named |called |of )?$"
 )
 
 
-def _container(text: str, end: int) -> str:
+def _container(text: str, start: int, end: int) -> str:
+    match = CONTAINER_AFTER.match(text[end:]) or CONTAINER_BEFORE.search(
+        text, max(0, start - 150), start
+    )
+    raw = match.group("raw") if match else ""
+    return raw if _names_a_place(raw) else ""
+
+
+def _names_a_place(raw: str) -> bool:
     # "your district" refers back to the addressees and names no place.
-    match = CONTAINER.match(text[end:])
-    return match.group("raw") if match and match.group("raw")[0].isupper() else ""
+    return any(w[0].isupper() for w in re.sub(r"\[[^\]]+\]", "", raw).split())
