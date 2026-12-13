@@ -86,7 +86,10 @@ COLLECTIVE = re.compile(
     rf"\bto (?:these |the )?(?:(?P<count>{NUMBER}) )?(?:{CAP} )?Brahmins\b",
     re.IGNORECASE,
 )
-GOTRA = re.compile(rf"\b(?P<raw>{CAP}) gotra\b")
+# "the Bhāradvāja gotra", or closed up: "the Bhāradvājagotra".
+GOTRA = re.compile(
+    rf"\b(?P<raw>{CAP}(?= gotra\b)|[{UPPER}][\w\u0300-\u036f\-’']+?(?=gotra\b))"
+)
 SCHOOL = re.compile(rf"\b(?P<raw>{CAP} (?:school|sūtra|śākhā|caraṇa))\b")
 RESIDENCE = re.compile(
     rf"\b(?:resident|inhabitant|native)s? of (?:the (?:village|monastery) (?:named |of )?)?(?P<name>{CAP})"

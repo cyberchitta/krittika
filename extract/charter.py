@@ -15,8 +15,11 @@ from extract.donees import Collective, DoneeMention, collectives, donees
 from extract.places import Mention, mentions
 from extract.schema import Attestation, Donee, Grant, name_search, stable_id
 
+# "fee of all taxes" is the edition's typo for "free" (00095).
 EXEMPT = re.compile(
-    r"\b(?:remission of all taxes|exempt(?:ion)? from all (?:taxes|burdens)|exemption from all taxes)\b"
+    r"\b(?:remission of all (?:taxes|burdens)"
+    r"|exempt(?:ed|ion)?(?: \[[^\]]+\])? (?:from|of) all (?:taxes|burdens|revenue)"
+    r"|(?:free|fee) of (?:all )?taxes|all exemptions)\b"
 )
 EXTENT = re.compile(
     r"\[?\b(?:sufficient\]? for sowing\]?|sowable with) [^,.;]*?"
@@ -78,6 +81,11 @@ def rows(ins_id: str, edition: Edition, dates: tuple[str, str]) -> Rows:
     )
 
 
+def tax_status(text: str) -> str:
+    """ "exempt" where the charter remits all taxes, else unknown."""
+    return "exempt" if EXEMPT.search(text) else ""
+
+
 def locus(paragraph: Paragraph) -> str:
     return f"translation {paragraph.lines}"
 
@@ -118,7 +126,7 @@ def _grant(ins_id: str, edition: Edition, placed: list[Placed]) -> Grant:
         object_granted=_object(land) if land else "",
         extent_raw=extent.group() if extent else "",
         extent_nivartanas="",
-        tax_status="exempt" if EXEMPT.search(text) else "",
+        tax_status=tax_status(text),
         land_att_id=land.row.att_id if land else "",
         locus=land.row.locus if land else "",
         rule=land.mention.rule if land else "",

@@ -129,3 +129,14 @@ def test_a_king_named_after_his_lineage_is_no_donee() -> None:
         "Viṣṇuvardhana, versed in many sciences."
     )
     assert donees(text) == ()
+
+
+def test_a_gotra_written_closed_up() -> None:
+    text = (
+        "we have given it to Viṣṇuśarman of the Bhāradvājagotra; to Vikramayyaśarman "
+        "of the Vājasaneyi-Kāśyapagotra."
+    )
+    assert [(n, g) for n, g, _, _, _, _ in fields(text)] == [
+        ("Viṣṇuśarman", "Bhāradvāja"),
+        ("Vikramayyaśarman", "Vājasaneyi-Kāśyapa"),
+    ]
