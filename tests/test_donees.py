@@ -169,3 +169,11 @@ def test_the_editors_bracketed_namely() -> None:
     assert fields(text) == [
         ("Ceṇḍiśarman", "Bhāradvāja", "", "", "Viṣṇuśarman", "Durgaśarman"),
     ]
+
+
+def test_a_donee_opening_a_sentence_with_his_title() -> None:
+    text = (
+        "To that Minister [amātya] Cāmyanaśarman, who has mastered the Vedas, we have "
+        "given the village. To that Gaṇḍanārāyaṇa I have granted the village."
+    )
+    assert [d.name for d in donees(text)] == ["Cāmyanaśarman", "Gaṇḍanārāyaṇa"]

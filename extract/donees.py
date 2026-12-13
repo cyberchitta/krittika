@@ -27,7 +27,7 @@ DETERMINER = (
     r"caturvedin|dvivedin"
 )
 START = re.compile(
-    rf"\bto (?:(?:{DETERMINER}) )?(?:[a-z]+-[a-z]+ )?(?P<run>(?:{CAP}(?: \[[^\]]+\])? )*{CAP})(?P<next> [\w\u0300-\u036f]+)?"
+    rf"\b[Tt]o (?:(?:{DETERMINER}) )?(?:[a-z]+-[a-z]+ )?(?P<run>(?:{CAP}(?: \[[^\]]+\])? )*{CAP})(?P<next> [\w\u0300-\u036f]+)?"
 )
 # "to the grandson of A, son of B, namely C": the name comes after the lineage.
 # A bare "namely" also introduces kings, so it opens a donee only after one.
@@ -78,8 +78,11 @@ NOT_BEFORE = frozenset(
     }
 )
 INSTITUTION = frozenset({"temple", "monastery"})
+# Titles, and the king's "I" in "To that Gaṇḍanārāyaṇa I have granted": the
+# editor writes a regnal number in brackets, "[I]", so a bare "I" is never one.
 HONORIFIC = frozenset(
     {"Reverend", "Master", "Lord", "Venerable", "His", "Reverence", "Majesty"}
+    | {"Minister", "I"}
 )
 
 NUMBER = (
