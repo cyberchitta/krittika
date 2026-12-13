@@ -140,3 +140,32 @@ def test_a_gotra_written_closed_up() -> None:
         ("Viṣṇuśarman", "Bhāradvāja"),
         ("Vikramayyaśarman", "Vājasaneyi-Kāśyapa"),
     ]
+
+
+def test_a_donation_made_to_a_list_set_off_by_semicolons() -> None:
+    text = (
+        "we have made a donation to Brahmins who know the Vedas, namely to "
+        "Cimmaśarman, resident of Rāyūru, of the Kauṇḍinya gotra; Jeṣṭhaśarman, "
+        "resident of Ruyūru, of the Kāśyapa gotra; and Vennaśarman, resident of "
+        "Karañcedu, of the Kauṇḍinya gotra."
+    )
+    assert [(n, g, r) for n, g, _, r, _, _ in fields(text)] == [
+        ("Cimmaśarman", "Kauṇḍinya", "Rāyūru"),
+        ("Jeṣṭhaśarman", "Kāśyapa", "Ruyūru"),
+        ("Vennaśarman", "Kauṇḍinya", "Karañcedu"),
+    ]
+
+
+def test_a_semicolon_continues_only_a_list_of_donees() -> None:
+    text = "He gave much to the poor; Kṛṣṇa, resident of Ayodhyā, was his friend."
+    assert donees(text) == ()
+
+
+def test_the_editors_bracketed_namely() -> None:
+    text = (
+        "The donation was made to the grandson of Durgaśarman; the son of "
+        "Viṣṇuśarman of the Bhāradvāja gotra; [namely,] to Ceṇḍiśarman."
+    )
+    assert fields(text) == [
+        ("Ceṇḍiśarman", "Bhāradvāja", "", "", "Viṣṇuśarman", "Durgaśarman"),
+    ]

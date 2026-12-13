@@ -20,7 +20,7 @@ UPPER = "A-ZĀĪŪĒŌṚṜḶḸṢŚṆṄÑḌṬḤṀḺṞḎṮ"
 LETTER = r"[\w\u0300-\u036f]"
 CAP = rf"[{UPPER}]{LETTER}*(?:[-’']{LETTER}+)*(?:\(\?\))?"
 GRANT_SENTENCE = re.compile(
-    r"[^.]*\b(?:given|granted|donated|bestowed|gave|give|grant)\b[^.]*"
+    r"[^.]*\b(?:given|granted|donated|donation|bestowed|gave|give|grant)\b[^.]*"
 )
 DETERMINER = (
     r"the|a|his|this|that|these|those|clever|worthy|celebrated|powerful|divine|"
@@ -36,9 +36,13 @@ NAMELY = re.compile(
     rf"(?P<run>(?:{CAP}(?: \[[^\]]+\])? )*{CAP})(?P<next> [\w\u0300-\u036f]+)?"
 )
 NAMELY_BEFORE = re.compile(
-    rf"\bnamely (?:to )?(?:(?:{DETERMINER}) )?(?:[a-z]+-[a-z]+ )?$"
+    rf"(?:\bnamely|\[namely,?\]) (?:to )?(?:(?:{DETERMINER}) )?(?:[a-z]+-[a-z]+ )?$"
 )
 LINEAGE = re.compile(r"\b[Tt]o (?:the (?:(?:great-)?grand)?sons? of|these)\b")
+# A later donee in a list set off by semicolons: "; Jeṣṭhaśarman, resident of".
+LISTED = re.compile(
+    rf"; (?:and )?(?P<run>{CAP})(?P<next>)(?=,? (?:a )?(?:resident of|of the) )"
+)
 # A second donee joined to the first: "to Svāmiyaśas and Viṣṇuyaśas".
 AND = re.compile(rf" and (?:to )?(?:the )?(?P<run>{CAP})(?P<next> [\w\u0300-\u036f]+)?")
 # Words before "to" that make it something other than the recipient of a gift.
@@ -177,9 +181,13 @@ def _in_sentence(sentence: str, offset: int) -> list[DoneeMention]:
 
 def _openings(sentence: str) -> list[Opening]:
     named = [m for m in NAMELY.finditer(sentence) if _opening(sentence, m, 0).head]
-    firsts = [
+    openers = [
         m for m in [*START.finditer(sentence), *named] if _opens_donee(m, sentence)
     ]
+    # A list continues only a donee already opened in the sentence.
+    begun = min((m.start() for m in openers), default=len(sentence))
+    listed = [m for m in LISTED.finditer(sentence, begun) if _opens_donee(m, sentence)]
+    firsts = [*openers, *listed]
     seconds = [AND.match(sentence, m.end("run")) for m in firsts]
     starts = sorted(
         [*firsts, *(m for m in seconds if m and _opens_donee(m, sentence))],
