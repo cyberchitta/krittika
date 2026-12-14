@@ -77,3 +77,33 @@ def test_to_him_is_not_resolved_where_a_donee_is_read() -> None:
         ("", ""),
     )
     assert [(d.name, d.rule) for d in x.donees] == [("Viṣṇuśarman", "donee")]
+
+
+def land(*texts: str) -> tuple[str, str, str]:
+    x = rows("INSX", edition(*texts), ("", ""))
+    a = {r.att_id: r.name_raw for r in x.attestations}
+    g = x.grants[0] if x.grants else None
+    return (a.get(g.land_att_id, ""), g.object_granted, g.rule) if g else ("", "", "")
+
+
+def test_this_village_is_the_village_the_charter_addresses() -> None:
+    assert land(
+        "He commands the householders who reside in the village named Senavurabu "
+        "as follows. To Viṣṇuśarman, a resident of the village Ceṟupūra, we have "
+        "given this village, exempt from all taxes."
+    ) == ("Senavurabu", "village", "land-anaphora")
+
+
+def test_a_field_of_this_village_lies_in_the_village_addressed() -> None:
+    assert land(
+        "He commands those who reside in the village named Pasapubaṟṟu as follows. "
+        "We have given a field in the eastern direction of this village to "
+        "Keśavaśarman."
+    ) == ("Pasapubaṟṟu", "field", "land-anaphora")
+
+
+def test_an_office_of_this_village_is_no_land() -> None:
+    assert land(
+        "Those who reside in the village named Kalucuṁbaṟṟu. The headmanship of "
+        "this village has been granted to Kusumāyudha."
+    ) == ("", "", "")

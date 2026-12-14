@@ -20,7 +20,7 @@ from extract.donees import (
     collectives,
     donees,
 )
-from extract.places import Mention, mentions
+from extract.places import LAND, Mention, mentions
 from extract.schema import Attestation, Donee, Grant, name_search, stable_id
 
 # "fee of all taxes" is the edition's typo for "free" (00095).
@@ -134,8 +134,16 @@ def _attestation(
 
 
 def _grant(ins_id: str, edition: Edition, placed: list[Placed]) -> Grant:
-    land = next(
+    read = next(
         (p for p in placed if p.mention.role in ("granted", "grant locality")), None
+    )
+    referred = None if read else _land_referred(edition, placed)
+    land, object_granted, rule = (
+        (read, _object(read), read.mention.rule)
+        if read
+        else (*referred, "land-anaphora")
+        if referred
+        else (None, "", "")
     )
     text = " ".join(p.text for p in edition.translation)
     extent = EXTENT.search(text)
@@ -144,14 +152,64 @@ def _grant(ins_id: str, edition: Edition, placed: list[Placed]) -> Grant:
         ins_id=ins_id,
         parent_grant_id="",
         grant_type="",
-        object_granted=_object(land) if land else "",
+        object_granted=object_granted,
         extent_raw=extent.group() if extent else "",
         extent_nivartanas="",
         tax_status=tax_status(text),
         land_att_id=land.row.att_id if land else "",
         locus=land.row.locus if land else "",
-        rule=land.mention.rule if land else "",
+        rule=rule,
     )
+
+
+# "this village" as what is given, or as where the given field lies (ask
+# 2026-12-13-anaphora, owner 2026-12-14). Not "the headmanship of this village",
+# an office, and not "this village Varppoṁgu", which names it.
+VERB = r"(?:given|granted|donated|presented|converted)"
+THIS_VILLAGE = r"this (?:very )?village\b(?! [A-ZĀĪŪŚṢṆḌṬḶṚ])"
+THIS_GIVEN = re.compile(
+    rf"\b{VERB} (?:\w+ ){{0,2}}?{THIS_VILLAGE}"
+    rf"|(?<!of ){THIS_VILLAGE}[^.;]{{0,60}}?\b(?:has|have) been {VERB}"
+    rf"|\b(?P<field>fields?|plots?|land)\b[^.;]{{0,80}}?\bof {THIS_VILLAGE}"
+)
+# A donee's residence is no antecedent: "a resident of the village Ceṟupūra".
+DONEES_HOME = re.compile(
+    r"\b(?:residents?|natives?|inhabitants?) of (?:the (?:village|monastery) (?:named |of )?)?$"
+)
+
+
+def _land_referred(edition: Edition, placed: list[Placed]) -> tuple[Placed, str] | None:
+    """The village "this village" refers back to, and what of it was given.
+
+    The last village named before it, usually the one whose householders the
+    charter addresses. The grant's `rule` says `land-anaphora`.
+    """
+    paragraphs = edition.translation
+    text = " ".join(p.text for p in paragraphs)
+    given = THIS_GIVEN.search(text)
+    if not given:
+        return None
+    starts = _offsets(paragraphs)
+    before = [
+        x
+        for x in placed
+        if x.mention.kind == "settlement"
+        and starts[x.paragraph] + x.mention.start < given.start()
+        and not DONEES_HOME.search(
+            paragraphs[x.paragraph].text[: x.mention.start][-60:]
+        )
+    ]
+    if not before:
+        return None
+    field = given.group("field") or LAND.search(text[given.end() : given.end() + 60])
+    return before[-1], "field" if field else "village"
+
+
+def _offsets(paragraphs: tuple[Paragraph, ...]) -> list[int]:
+    """Where each paragraph starts in the paragraphs joined by single spaces."""
+    return [
+        sum(len(q.text) + 1 for q in paragraphs[:i]) for i in range(len(paragraphs))
+    ]
 
 
 def _object(land: Placed) -> str:
@@ -234,9 +292,7 @@ def _referred(ins_id: str, edition: Edition, grant_id: str) -> tuple[Donee, ...]
     """
     paragraphs = edition.translation
     text = " ".join(p.text for p in paragraphs)
-    starts = [
-        sum(len(q.text) + 1 for q in paragraphs[:i]) for i in range(len(paragraphs))
-    ]
+    starts = _offsets(paragraphs)
     back = next(
         (
             s.start() + m.start()
