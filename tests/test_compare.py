@@ -105,6 +105,16 @@ def test_several_values_agree_only_when_each_matches_one_of_the_others() -> None
     assert item_with(["learned"]) == (Group.DISAGREED, ("epithet",))
 
 
+def test_the_same_words_align_before_words_that_merely_contain_them() -> None:
+    a = reader("a", [("place", "Koḍalūru", 2, {})])
+    b = reader(
+        "b", [("place", "The village Koḍalūru", 2, {}), ("place", "Koḍalūru", 2, {})]
+    )
+    items = compare(TEXT, [a, b]).items
+    together = [i for i in items if len(i.members) == 2]
+    assert [m.observation.raw for m in together[0].members] == ["Koḍalūru", "Koḍalūru"]
+
+
 def test_different_kinds_on_the_same_words_do_not_align() -> None:
     a = reader("a", [("place", "Koḍalūru", 2, {})])
     b = reader("b", [("other", "Koḍalūru", 2, {})])

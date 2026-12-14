@@ -32,6 +32,13 @@ class Span:
             return 0
         return max(0, min(self.end, other.end) - max(self.start, other.start))
 
+    def closeness(self, other: Span) -> float:
+        """Shared characters over the extent the two cover: 1 for the same words, less for a span that merely contains the other."""
+        shared = self.overlap(other)
+        if not shared:
+            return 0.0
+        return shared / (max(self.end, other.end) - min(self.start, other.start))
+
 
 @dataclass(frozen=True)
 class Reader:
@@ -112,7 +119,7 @@ def _occurrences(body: str, raw: str) -> list[int]:
 
 
 def _cluster(readers: list[list[Member]]) -> list[list[Member]]:
-    """Each reader's observations joined one-to-one to the clusters before it, best overlap first."""
+    """Each reader's observations joined one-to-one to the clusters before it, closest spans first."""
     clusters: list[list[Member]] = []
     for named in readers:
         pairs = sorted(
@@ -133,10 +140,10 @@ def _cluster(readers: list[list[Member]]) -> list[list[Member]]:
     return clusters
 
 
-def _fit(member: Member, cluster: list[Member]) -> int:
+def _fit(member: Member, cluster: list[Member]) -> float:
     if cluster[0].observation.kind != member.observation.kind:
-        return 0
-    return max(member.span.overlap(m.span) for m in cluster)
+        return 0.0
+    return max(member.span.closeness(m.span) for m in cluster)
 
 
 def _item(cluster: list[Member], agents: frozenset[str]) -> Item:
