@@ -123,7 +123,12 @@ def judge(record: dict[str, object], text: Text) -> list[str] | dict[str, object
 
 
 def header(
-    agent: Agent, version: str, record: dict[str, object], source: Source, at: datetime
+    agent: Agent,
+    version: str,
+    system: str,
+    record: dict[str, object],
+    source: Source,
+    at: datetime,
 ) -> dict[str, object]:
     usage = record.get("modelUsage")
     return {
@@ -131,7 +136,7 @@ def header(
         "model": agent.model,
         "model_ids": sorted(cast(dict[str, object], usage)) if isinstance(usage, dict) else [],
         "cli": version,
-        "instructions_sha256": sha256(INSTRUCTIONS.read_text(encoding="utf-8")),
+        "instructions_sha256": sha256(system),
         "input_sha256": sha256(prompt(source.text)),
         "source": source.origin,
         "text": source.name,
@@ -185,11 +190,10 @@ def _pin() -> str:
     return commit
 
 
-def read(agent: Agent, version: str, s: Source, out: Path) -> str:
+def read(agent: Agent, version: str, system: str, s: Source, out: Path) -> str:
     target = out / f"{s.name}.json"
     if target.exists():
         return f"{s.name}: already read"
-    system = INSTRUCTIONS.read_text(encoding="utf-8")
     with tempfile.TemporaryDirectory() as empty:
         done = subprocess.run(
             agent.command(agent.model, system, prompt(s.text)),
@@ -209,7 +213,7 @@ def read(agent: Agent, version: str, s: Source, out: Path) -> str:
             "subtype": f"exit {done.returncode}: {done.stderr[-500:]}",
         }
     verdict = judge(record, s.text)
-    head = header(agent, version, record, s, at)
+    head = header(agent, version, system, record, s, at)
     if isinstance(verdict, list):
         _write(
             out / f"{s.name}.refused.json",
@@ -242,9 +246,11 @@ def main() -> None:
     version = subprocess.run(
         agent.version, capture_output=True, text=True, check=True
     ).stdout.strip()
+    # Read once, so every text in the batch gets, and records, the same instructions.
+    system = INSTRUCTIONS.read_text(encoding="utf-8")
 
     def one(s: Source) -> str:
-        return read(agent, version, s, out)
+        return read(agent, version, system, s, out)
 
     with ThreadPoolExecutor(cast(int, ns.jobs)) as pool:
         for line in pool.map(one, sources):
