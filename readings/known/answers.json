@@ -305,7 +305,7 @@
     "raw": "Mallōja",
     "paragraph": 5,
     "attributes": {
-     "office": "goldsmith"
+     "occupation": "goldsmith"
     }
    }
   ],
@@ -847,7 +847,7 @@
     "raw": "Durgaya",
     "paragraph": 4,
     "attributes": {
-     "office": "scribe"
+     "occupation": "scribe"
     }
    },
    {
