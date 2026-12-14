@@ -86,6 +86,19 @@ def tax_status(text: str) -> str:
     return "exempt" if EXEMPT.search(text) else ""
 
 
+def donee_key(name_raw: str) -> str:
+    """The donee's name as his ID sees it: the capitalised words as written.
+
+    Not the shortened `name`, which moves whenever the title list does, and
+    not the leading "the" or "that", which move with the list of words a
+    donee may follow. Titles and glosses stay, so the key changes only with
+    the text.
+    """
+    words = name_raw.split()
+    first = next(i for i, w in enumerate(words) if w[0].isupper())
+    return " ".join(words[first:])
+
+
 def locus(paragraph: Paragraph) -> str:
     return f"translation {paragraph.lines}"
 
@@ -175,7 +188,11 @@ def _person(
     where = locus(p)
     return Donee(
         donee_id=stable_id(
-            ins_id, "d", where, d.name, p.text.count(d.name, 0, d.start) + 1
+            ins_id,
+            "d",
+            where,
+            (key := donee_key(d.name_raw)),
+            p.text.count(key, 0, d.start) + 1,
         ),
         grant_id=grant_id,
         name=d.name,

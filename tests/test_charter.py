@@ -2,7 +2,7 @@
 
 import pytest
 
-from extract.charter import tax_status
+from extract.charter import donee_key, tax_status
 
 
 @pytest.mark.parametrize(
@@ -28,3 +28,16 @@ def test_other_exemptions_are_no_remission() -> None:
         "exempt from fear, free from disease; with an exemption from all interference"
     )
     assert tax_status(text) == ""
+
+
+@pytest.mark.parametrize(
+    ("name_raw", "key"),
+    [
+        ("the Vājasaneyin Goḷaśarman", "Vājasaneyin Goḷaśarman"),
+        ("the Master [bhaṭṭāraka] Devaṣarman", "Master [bhaṭṭāraka] Devaṣarman"),
+        ("that Minister [amātya] Cāmyanaśarman", "Minister [amātya] Cāmyanaśarman"),
+        ("Vinayaśarman", "Vinayaśarman"),
+    ],
+)
+def test_a_donees_key_keeps_his_titles_as_written(name_raw: str, key: str) -> None:
+    assert donee_key(name_raw) == key
