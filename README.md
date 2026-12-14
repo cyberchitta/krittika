@@ -8,7 +8,7 @@ Coverage is planned for five regions (coastal Andhra and Telangana, the Tamil co
 
 ## Status
 
-Scaffold only. No data yet.
+The Vengi (Eastern Cālukya) corpus is extracted by rule; `data/` is built but not yet committed, pending a check. Agent readings of the same texts are on trial in `readings/`. No identifications yet: `protocol/` comes first.
 
 ## Layout
 
@@ -18,9 +18,10 @@ Scaffold only. No data yet.
 | `extract/` | Code | One module per corpus. |
 | `review/` | Human judgment | Hand-maintained. No script writes here. |
 | `build/` | Code | Fetches `sources/`; assembles extract outputs and review files into `data/`. |
-| `data/` | Generated | Committed, always rebuildable. |
+| `data/` | Generated | Committed once checked; always rebuildable. |
 | `protocol/` | Criteria | Written before any identification work starts. |
 | `reports/` | Generated | Coverage and name-collision worklists. |
+| `tests/` | Code | The invariants, and each extraction rule. |
 | `readings/` | Input | Each text read whole, by more than one reader; see `readings/README.md`. Not part of a release. |
 
 ## Setup
@@ -30,6 +31,7 @@ git clone https://github.com/cyberchitta/krittika.git
 cd krittika
 uv sync
 uv run build/fetch_sources.py   # upstream corpora, at their pins
+uv run build/assemble.py        # data/, from the sources at their pins
 ```
 
 ## Licence
