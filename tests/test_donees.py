@@ -261,3 +261,10 @@ def test_two_donees_of_one_name_in_a_list_stay_two() -> None:
         ("Droṇaśarman", "Kāśyapa"),
         ("Droṇaśarman", "Kauṇḍinya"),
     ]
+
+
+def test_a_vedic_branch_before_the_name_is_not_the_name() -> None:
+    text = "I have donated land to the Vājasaneyin Goḷaśarman, son of Nāgaśarman."
+    assert [(d.name, d.name_raw) for d in donees(text)] == [
+        ("Goḷaśarman", "the Vājasaneyin Goḷaśarman"),
+    ]

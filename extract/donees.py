@@ -94,6 +94,8 @@ INSTITUTION = frozenset({"temple", "monastery"})
 HONORIFIC = frozenset(
     {"Reverend", "Master", "Lord", "Venerable", "His", "Reverence", "Majesty"}
     | {"Minister", "Kramavid", "Dvivedin", "Trivedin", "Caturvedin", "I"}
+    # His Vedic branch, the White Yajurveda (00090); kept in `name_raw`.
+    | {"Vājasaneyin"}
 )
 
 NUMBER = (
