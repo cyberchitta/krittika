@@ -18,7 +18,7 @@ Every reading must:
 - have unique observation IDs and relations whose `from` and `to` name them;
 - have each `raw` occur verbatim in the paragraph it cites.
 
-A reading that fails is refused.
+A reading that fails is refused. A refused text is read once more, from scratch, with nothing from the first attempt; a text refused twice has no reading from that reader. Both attempts are kept, and every batch reports how many texts each reader had refused once and twice.
 
 ## Comparison
 

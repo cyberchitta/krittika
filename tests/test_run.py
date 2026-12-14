@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from readings.reading import Refused
-from readings.run import AGENTS, judge, load, prompt, source
+from readings.run import AGENTS, Agent, judge, load, prompt, read, source
 
 K2 = source("k2")
 READING: dict[str, list[dict[str, object]]] = {
@@ -98,3 +98,64 @@ def test_a_corpus_text_is_its_translation_at_the_pin() -> None:
     assert s.origin.startswith("tfb-vengicalukya-epigraphy@06a61a7")
     labels = [p.label for p in s.text.paragraphs]
     assert labels.count("1") == 2
+
+
+def replaying(tmp_path: Path, *records: dict[str, object]) -> tuple[Agent, list[Path]]:
+    """A reader that returns `records` one per call, and the calls it has left."""
+    queue: list[Path] = []
+    for n, r in enumerate(records):
+        path = tmp_path / f"given-{n}.json"
+        path.write_text(json.dumps(r), encoding="utf-8")
+        queue.append(path)
+    agent = Agent("fake", "m", lambda _m, _s, _p: ["cat", str(queue.pop(0))], ())
+    return agent, queue
+
+
+def run(tmp_path: Path, agent: Agent) -> tuple[str, list[str]]:
+    out = tmp_path / "out"
+    out.mkdir(exist_ok=True)
+    said = read(agent, "v", "SYSTEM", K2, out)
+    return said, sorted(p.name for p in out.iterdir())
+
+
+def test_a_refused_text_is_read_once_more_and_both_attempts_are_kept(
+    tmp_path: Path,
+) -> None:
+    agent, left = replaying(tmp_path, record(num_turns=2), record())
+    said, files = run(tmp_path, agent)
+    assert said == "k2: accepted at attempt 2"
+    assert files == [
+        "k2.1.record.json",
+        "k2.1.refused.json",
+        "k2.2.record.json",
+        "k2.json",
+    ]
+    accepted = json.loads((tmp_path / "out" / "k2.json").read_text(encoding="utf-8"))
+    assert accepted["header"]["attempt"] == 2
+    assert left == []
+
+
+def test_a_text_refused_twice_is_not_read_a_third_time(tmp_path: Path) -> None:
+    agent, left = replaying(
+        tmp_path, record(num_turns=2), record(result=None), record()
+    )
+    assert run(tmp_path, agent)[0] == "k2: refused 2 times"
+    assert run(tmp_path, agent)[0] == "k2: refused 2 times"
+    assert len(left) == 1
+
+
+def test_a_reading_accepted_at_once_is_not_read_again(tmp_path: Path) -> None:
+    agent, left = replaying(tmp_path, record(), record())
+    said, files = run(tmp_path, agent)
+    assert said == "k2: accepted at attempt 1"
+    assert files == ["k2.1.record.json", "k2.json"]
+    assert run(tmp_path, agent)[0] == "k2: already read"
+    assert len(left) == 1
+
+
+def test_a_text_refused_once_before_gets_only_its_retry(tmp_path: Path) -> None:
+    (tmp_path / "out").mkdir()
+    (tmp_path / "out" / "k2.1.refused.json").write_text("{}", encoding="utf-8")
+    agent, left = replaying(tmp_path, record(num_turns=2), record())
+    assert run(tmp_path, agent)[0] == "k2: refused 2 times"
+    assert len(left) == 1

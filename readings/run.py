@@ -3,12 +3,13 @@
 Each run gets `instructions.md` as its system prompt and one text as its
 prompt, from an empty directory, with every tool taken away. A run that
 called a tool, failed, or returned a reading that fails `reading.parse` is
-stored as refused, beside the CLI's own record, and never repaired.
+stored as refused, beside the CLI's own record, and never repaired. A refused
+text is read once more from scratch; both attempts are kept, numbered.
 
     uv run python -m readings.run claude OUT k1 INSVengiCalukya00029 …
 
 A text is a known-answer text (`k1`…`k8`) or a Vengi inscription ID. An
-accepted reading already in OUT is not read again.
+accepted reading already in OUT is not read again, nor is a text refused twice.
 """
 
 import argparse
@@ -35,6 +36,7 @@ INSTRUCTIONS = HERE / "instructions.md"
 CORPUS = "tfb-vengicalukya-epigraphy"
 FORMAT = "reading/1"
 TIMEOUT = 3600
+ATTEMPTS = 2  # one retry: a refused text is read once more, from scratch
 
 GROK_TOOLS = ",".join(
     [
@@ -191,9 +193,23 @@ def _pin() -> str:
 
 
 def read(agent: Agent, version: str, system: str, s: Source, out: Path) -> str:
-    target = out / f"{s.name}.json"
-    if target.exists():
+    """Read `s`, retrying once if refused; every attempt's record and verdict is kept."""
+    if (out / f"{s.name}.json").exists():
         return f"{s.name}: already read"
+    done = sum(
+        (out / f"{s.name}.{n}.refused.json").exists() for n in range(1, ATTEMPTS + 1)
+    )
+    for n in range(done + 1, ATTEMPTS + 1):
+        problems = _attempt(agent, version, system, s, out, n)
+        if not problems:
+            return f"{s.name}: accepted at attempt {n}"
+    return f"{s.name}: refused {ATTEMPTS} times"
+
+
+def _attempt(
+    agent: Agent, version: str, system: str, s: Source, out: Path, n: int
+) -> list[str]:
+    """One reading of `s`, stored as accepted or refused; the problems, if refused."""
     with tempfile.TemporaryDirectory() as empty:
         done = subprocess.run(
             agent.command(agent.model, system, prompt(s.text)),
@@ -203,7 +219,7 @@ def read(agent: Agent, version: str, system: str, s: Source, out: Path) -> str:
             timeout=TIMEOUT,
         )
     at = datetime.now(UTC)
-    (out / f"{s.name}.record.json").write_text(done.stdout, encoding="utf-8")
+    (out / f"{s.name}.{n}.record.json").write_text(done.stdout, encoding="utf-8")
     record: dict[str, object]
     try:
         record = cast(dict[str, object], json.loads(done.stdout))
@@ -213,15 +229,17 @@ def read(agent: Agent, version: str, system: str, s: Source, out: Path) -> str:
             "subtype": f"exit {done.returncode}: {done.stderr[-500:]}",
         }
     verdict = judge(record, s.text)
-    head = header(agent, version, system, record, s, at)
+    head = {**header(agent, version, system, record, s, at), "attempt": n}
     if isinstance(verdict, list):
         _write(
-            out / f"{s.name}.refused.json",
+            out / f"{s.name}.{n}.refused.json",
             {"format": FORMAT, "header": head, "problems": verdict},
         )
-        return f"{s.name}: refused, {len(verdict)} problems"
-    _write(target, {"format": FORMAT, "header": head, "reading": verdict})
-    return f"{s.name}: accepted"
+        return verdict
+    _write(
+        out / f"{s.name}.json", {"format": FORMAT, "header": head, "reading": verdict}
+    )
+    return []
 
 
 def _write(path: Path, doc: dict[str, object]) -> None:
