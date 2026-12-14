@@ -1,0 +1,153 @@
+"""Aligning readers by where their words stand, and the groups that sorts them into."""
+
+import json
+
+from readings.compare import Comparison, Group, Reader, compare
+from readings.reading import parse
+from readings.text import Text
+
+TEXT = Text.create(
+    [
+        ("lines 1-4", "To Droṇaśarman of the Kāśyapa gotra and to Droṇaśarman of the Bhāradvāja gotra."),
+        ("lines 4-6", "The village Koḍalūru is given. Its boundary on the east is Velpūru."),
+        ("lines 7", "Droṇaśarman wrote this."),
+    ]
+)  # fmt: skip
+
+type Obs = tuple[str, str, int, dict[str, str]]
+type Rel = tuple[str, str, str, str, int, bool]
+
+
+def reader(
+    name: str, obs: list[Obs], rels: tuple[Rel, ...] = (), agent: bool = True
+) -> Reader:
+    doc = {
+        "observations": [
+            {"id": f"o{i}", "kind": kind, "raw": raw, "paragraph": p, "attributes": a}
+            for i, (kind, raw, p, a) in enumerate(obs, start=1)
+        ],
+        "relations": [
+            {"kind": k, "from": f, "to": t, "raw": raw, "paragraph": p, "resolved": res}
+            for k, f, t, raw, p, res in rels
+        ],
+    }
+    return Reader(name, parse(json.dumps(doc), TEXT), agent)
+
+
+def groups(c: Comparison) -> list[tuple[int, str, str, Group]]:
+    return sorted((*i.key, i.group) for i in c.items)
+
+
+DRONA_K: Obs = ("person", "Droṇaśarman", 1, {"gotra": "Kāśyapa"})
+DRONA_B: Obs = ("person", "Droṇaśarman", 1, {"gotra": "Bhāradvāja"})
+DRONA_SCRIBE: Obs = ("person", "Droṇaśarman", 3, {})
+VILLAGE: Obs = ("place", "Koḍalūru", 2, {"type": "village"})
+
+
+def test_readers_who_say_the_same_agree() -> None:
+    a = reader("a", [DRONA_K, DRONA_B, VILLAGE])
+    b = reader("b", [VILLAGE, DRONA_K, DRONA_B])
+    assert {i.group for i in compare(TEXT, [a, b]).items} == {Group.AGREED}
+
+
+def test_the_same_name_in_another_place_is_another_observation() -> None:
+    a = reader("a", [DRONA_K, DRONA_B, DRONA_SCRIBE])
+    b = reader("b", [DRONA_SCRIBE])
+    assert groups(compare(TEXT, [a, b])) == [
+        (1, "Droṇaśarman", "person", Group.SOME_AGENTS),
+        (1, "Droṇaśarman", "person", Group.SOME_AGENTS),
+        (3, "Droṇaśarman", "person", Group.AGREED),
+    ]
+
+
+def test_a_repeated_name_aligns_occurrence_by_occurrence() -> None:
+    a = reader("a", [DRONA_K, DRONA_B])
+    b = reader(
+        "b",
+        [
+            ("person", "Droṇaśarman", 1, {"gotra": "Kāśyapa"}),
+            ("person", "Droṇaśarman", 1, {"gotra": "Vatsa"}),
+        ],
+    )
+    items = compare(TEXT, [a, b]).items
+    assert [(i.group, i.conflicts) for i in items] == [(Group.AGREED, ()), (Group.DISAGREED, ("gotra",))]  # fmt: skip
+
+
+def test_overlapping_words_align_and_an_attribute_one_reader_omits_is_a_disagreement() -> (
+    None
+):
+    a = reader("a", [("place", "The village Koḍalūru", 2, {"type": "village"})])
+    b = reader("b", [("place", "Koḍalūru", 2, {})])
+    [item] = compare(TEXT, [a, b]).items
+    assert (item.group, item.one_sided, item.conflicts) == (
+        Group.DISAGREED,
+        ("type",),
+        (),
+    )
+
+
+def test_values_agree_when_one_contains_the_other() -> None:
+    a = reader("a", [("person", "Droṇaśarman", 1, {"gotra": "the Kāśyapa gotra"})])
+    b = reader("b", [("person", "Droṇaśarman", 1, {"gotra": "kāśyapa"})])
+    assert [i.group for i in compare(TEXT, [a, b]).items] == [Group.AGREED]
+
+
+def test_different_kinds_on_the_same_words_do_not_align() -> None:
+    a = reader("a", [("place", "Koḍalūru", 2, {})])
+    b = reader("b", [("other", "Koḍalūru", 2, {})])
+    assert [i.group for i in compare(TEXT, [a, b]).items] == [Group.SOME_AGENTS] * 2
+
+
+def test_what_only_the_rules_find_is_its_own_group() -> None:
+    a = reader("a", [VILLAGE])
+    b = reader("b", [VILLAGE])
+    rules = reader("rules", [VILLAGE, ("place", "Velpūru", 2, {})], agent=False)
+    assert groups(compare(TEXT, [a, b, rules])) == [
+        (2, "Koḍalūru", "place", Group.AGREED),
+        (2, "Velpūru", "place", Group.RULES_ONLY),
+    ]
+
+
+def test_relations_align_through_their_observations() -> None:
+    east: Obs = ("place", "Velpūru", 2, {})
+    both: Rel = ("bounds", "o2", "o1", "boundary on the east is Velpūru", 2, False)
+    a = reader("a", [VILLAGE, east], (both,))
+    b = reader(
+        "b", [east, VILLAGE], (("bounds", "o1", "o2", "east is Velpūru", 2, False),)
+    )
+    c = reader("c", [VILLAGE, east], (("bounds", "o2", "o1", "Velpūru", 2, True),))
+    assert [r.group for r in compare(TEXT, [a, b]).relations] == [Group.AGREED]
+    assert [r.group for r in compare(TEXT, [a, c]).relations] == [Group.DISAGREED]
+    assert [
+        r.group for r in compare(TEXT, [a, reader("d", [VILLAGE, east])]).relations
+    ] == [Group.SOME_AGENTS]
+
+
+def test_words_at_the_same_offset_in_another_paragraph_do_not_align() -> None:
+    a = reader("a", [DRONA_K])
+    b = reader("b", [DRONA_SCRIBE])
+    assert [i.group for i in compare(TEXT, [a, b]).items] == [Group.SOME_AGENTS] * 2
+
+
+def test_the_second_mention_of_a_name_aligns_with_words_quoted_around_it() -> None:
+    a = reader("a", [DRONA_K, DRONA_B])
+    b = reader(
+        "b",
+        [("person", "Droṇaśarman of the Bhāradvāja gotra", 1, {"gotra": "Bhāradvāja"})],
+    )
+    assert [i.group for i in compare(TEXT, [a, b]).items] == [
+        Group.SOME_AGENTS,
+        Group.AGREED,
+    ]
+
+
+def test_one_reader_never_puts_two_observations_in_one_item() -> None:
+    a = reader("a", [VILLAGE])
+    b = reader(
+        "b",
+        [
+            ("place", "Koḍalūru", 2, {"type": "village"}),
+            ("place", "The village Koḍalūru", 2, {"type": "village"}),
+        ],
+    )
+    assert sorted(len(i.members) for i in compare(TEXT, [a, b]).items) == [1, 2]

@@ -14,6 +14,7 @@ CORPUS = ROOT / "sources" / "dharma" / vengi.CORPUS
 CODE = [
     *sorted((ROOT / "extract").glob("*.py")),
     *sorted((ROOT / "build").glob("*.py")),
+    *sorted((ROOT / "readings").glob("*.py")),
 ]
 NAME_FIELDS = frozenset(
     {"name", "name_raw", "name_search", "container_raw", "neighbours_raw", "water_raw"}
