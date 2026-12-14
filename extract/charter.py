@@ -189,7 +189,7 @@ def _person(
         vedic_school=d.school_raw,
         vedas_studied="",
         origin_att_id=origin,
-        relation_to="",
+        relation_to=d.relation,
         role="",
         is_collective="false",
         collective_count="",

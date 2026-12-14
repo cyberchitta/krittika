@@ -49,6 +49,14 @@ LINEAGE = re.compile(r"\b[Tt]o (?:the (?:(?:great-)?grand)?sons? of|these)\b")
 LISTED = re.compile(
     rf"; (?:and )?(?P<phrase>(?P<run>{CAP}))(?P<next>)(?=,? (?:a )?(?:resident of|of the) )"
 )
+# A donee named by his kinship to the one before: "to his son Agniśarman",
+# "to the latter’s dear younger brother Dāmaśarman", "to their sister’s son,
+# Viṣṇuśarman". The kin words go to `relation_to`, as written.
+KIN_DONEE = re.compile(
+    r"\b[Tt]o (?:his|her|their|the latter[’']s) "
+    r"(?P<relation>(?:[a-z’']+ ){0,2}(?:sons?|brothers?|husband|nephew|grandsons?)),? "
+    rf"(?P<phrase>(?P<run>(?:{CAP}(?: \[[^\]]+\])? )*{CAP}))(?P<next> [\w\u0300-\u036f]+)?"
+)
 # "to this X" after X was named: the same donee, not a second one (00054).
 RESUMED = re.compile(r"(?:this|that) ")
 # A second donee joined to the first: "to Svāmiyaśas and Viṣṇuyaśas".
@@ -130,6 +138,7 @@ LINEAGE_IN_SEGMENT = re.compile(r"\b(?:grand)?sons? of\b")
 class DoneeMention:
     name: str
     name_raw: str
+    relation: str
     start: int
     father: str
     father_raw: str
@@ -191,6 +200,7 @@ def _in_sentence(sentence: str, offset: int) -> list[DoneeMention]:
         _donee(
             _name(o.match),
             o.match.group("phrase"),
+            o.match.groupdict().get("relation") or "",
             offset + o.match.start("run"),
             sentence[o.match.end("run") : end],
             offset + o.match.end("run"),
@@ -208,7 +218,9 @@ def _in_sentence(sentence: str, offset: int) -> list[DoneeMention]:
 def _openings(sentence: str) -> list[Opening]:
     named = [m for m in NAMELY.finditer(sentence) if _opening(sentence, m, 0).head]
     openers = [
-        m for m in [*START.finditer(sentence), *named] if _opens_donee(m, sentence)
+        m
+        for m in [*START.finditer(sentence), *KIN_DONEE.finditer(sentence), *named]
+        if _opens_donee(m, sentence)
     ]
     # A list continues only a donee already opened in the sentence.
     begun = min((m.start() for m in openers), default=len(sentence))
@@ -243,7 +255,13 @@ def _join(found: list[DoneeMention], joined: list[bool], i: int) -> DoneeMention
     """Donees joined by "and" share what follows the second and precedes the first."""
     d = found[i]
     if joined[i] and i + 1 < len(found):
-        first = replace(found[i + 1], name=d.name, name_raw=d.name_raw, start=d.start)
+        first = replace(
+            found[i + 1],
+            name=d.name,
+            name_raw=d.name_raw,
+            relation=d.relation,
+            start=d.start,
+        )
         return _kin_from(first, d)
     return _kin_from(d, found[i - 1]) if i and joined[i - 1] else d
 
@@ -262,7 +280,12 @@ def _opens_donee(match: re.Match[str], sentence: str) -> bool:
     before = sentence[: match.start()].split()
     after = (match.group("next") or "").strip()
     return (
-        not (before and before[-1].strip(",—") in NOT_AFTER)
+        not (
+            before
+            and before[-1].strip(",—") in NOT_AFTER
+            # "as well as to X" adds a donee; only a bare "as to" does not.
+            and before[-3:] != ["as", "well", "as"]
+        )
         and after not in NOT_BEFORE
         and bool(_name(match))
         and not _name(match).endswith("Brahmins")
@@ -281,7 +304,13 @@ def _name(match: re.Match[str]) -> str:
 
 
 def _donee(
-    name: str, name_raw: str, start: int, segment: str, segment_start: int, head: str
+    name: str,
+    name_raw: str,
+    relation: str,
+    start: int,
+    segment: str,
+    segment_start: int,
+    head: str,
 ) -> DoneeMention:
     lineage = LINEAGE_IN_SEGMENT.search(segment)
     residence = RESIDENCE.search(
@@ -295,6 +324,7 @@ def _donee(
     return DoneeMention(
         name=name,
         name_raw=name_raw,
+        relation=relation,
         start=start,
         father=_kin(father),
         father_raw=father,

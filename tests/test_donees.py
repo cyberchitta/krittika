@@ -268,3 +268,31 @@ def test_a_vedic_branch_before_the_name_is_not_the_name() -> None:
     assert [(d.name, d.name_raw) for d in donees(text)] == [
         ("Goḷaśarman", "the Vājasaneyin Goḷaśarman"),
     ]
+
+
+def test_a_donee_named_by_his_kinship_to_the_one_before() -> None:
+    text = (
+        "I have donated land to Goḷaśarman of the Kauṇḍinya gotra, as well as to "
+        "his sister’s husband Vinayaśarman of the Bhāradvāja gotra; to "
+        "Mahāsenaśarman, twenty shares;; to the latter’s dear younger brother "
+        "Dāmaśarman, twenty; to their sister’s son, Viṣṇuśarman of the Gaviṣmi gotra."
+    )
+    assert [(d.name, d.relation, d.gotra_raw) for d in donees(text)] == [
+        ("Goḷaśarman", "", "Kauṇḍinya"),
+        ("Vinayaśarman", "sister’s husband", "Bhāradvāja"),
+        ("Mahāsenaśarman", "", ""),
+        ("Dāmaśarman", "dear younger brother", ""),
+        ("Viṣṇuśarman", "sister’s son", "Gaviṣmi"),
+    ]
+
+
+def test_a_king_born_to_his_mother_is_no_donee() -> None:
+    text = (
+        "the queen went to a settlement, and there gave birth to her son Viṣṇuvardhana."
+    )
+    assert donees(text) == ()
+
+
+def test_a_lord_is_no_kin() -> None:
+    text = "we have given it to Maṇḍaśarman, devoted to his lord Maṅgi Yuvarāja."
+    assert [d.name for d in donees(text)] == ["Maṇḍaśarman"]
