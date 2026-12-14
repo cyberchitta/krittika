@@ -25,3 +25,7 @@ Tests enforce the ones a test can reach.
 Python, run through uv (`uv sync`, `uv run …`); follows the `python-style` skill. Before every commit: `uv run ruff format`, `uv run ruff check`, `uv run basedpyright`, `uv run pytest`.
 
 `uv run build/fetch_sources.py` brings `sources/` to the pins; it is idempotent.
+
+`uv run build/assemble.py` rebuilds `data/` from the pins. `data/` is committed only once it has been checked.
+
+`uv run python -m readings.run <claude|grok> OUT TEXT…` has a reader read texts in isolation; `uv run python -m readings.score OUT/<reader>` scores the known-answer texts. OUT stays outside `readings/` until a batch is accepted.
