@@ -11,7 +11,15 @@ import re
 from dataclasses import dataclass
 
 from extract.dharma_tei import Edition, Paragraph
-from extract.donees import Collective, DoneeMention, collectives, donees
+from extract.donees import (
+    GRANT_SENTENCE,
+    TO_HIM,
+    Collective,
+    DoneeMention,
+    antecedent,
+    collectives,
+    donees,
+)
 from extract.places import Mention, mentions
 from extract.schema import Attestation, Donee, Grant, name_search, stable_id
 
@@ -163,6 +171,9 @@ def _donees(
     ]
     if people:
         return tuple(people)
+    referred = _referred(ins_id, edition, grant_id)
+    if referred:
+        return referred
     groups = [(p, c) for p in edition.translation for c in collectives(p.text)]
     counted = [(p, c) for p, c in groups if c.count_raw]
     # "to be donated to Brahmins" recurs through a charter; one group is one donee.
@@ -212,6 +223,59 @@ def _person(
         collective_count="",
         locus=where,
         rule="donee",
+    )
+
+
+def _referred(ins_id: str, edition: Edition, grant_id: str) -> tuple[Donee, ...]:
+    """The donee of "To him we have granted …", named earlier in his praise.
+
+    Marked `donee-anaphora`, so a reader can count, drop or correct every row
+    the rule resolved rather than read. Its locus is where the name stands.
+    """
+    paragraphs = edition.translation
+    text = " ".join(p.text for p in paragraphs)
+    starts = [
+        sum(len(q.text) + 1 for q in paragraphs[:i]) for i in range(len(paragraphs))
+    ]
+    back = next(
+        (
+            s.start() + m.start()
+            for s in GRANT_SENTENCE.finditer(text)
+            if (m := TO_HIM.search(s.group()))
+        ),
+        None,
+    )
+    found = antecedent(text, back) if back is not None else None
+    if not found:
+        return ()
+    name, at = found
+    i = max(k for k, start in enumerate(starts) if start <= at)
+    p, local = paragraphs[i], at - starts[i]
+    where = locus(p)
+    return (
+        Donee(
+            donee_id=stable_id(
+                ins_id, "d", where, name, p.text.count(name, 0, local) + 1
+            ),
+            grant_id=grant_id,
+            name=name,
+            name_raw=name,
+            father="",
+            father_raw="",
+            grandfather="",
+            grandfather_raw="",
+            gotra="",
+            pravara="",
+            vedic_school="",
+            vedas_studied="",
+            origin_att_id="",
+            relation_to="",
+            role="",
+            is_collective="false",
+            collective_count="",
+            locus=where,
+            rule="donee-anaphora",
+        ),
     )
 
 

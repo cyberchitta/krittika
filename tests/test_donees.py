@@ -1,6 +1,8 @@
 """The donee rules, on sentences from the Vengi translations."""
 
-from extract.donees import collectives, donees
+import pytest
+
+from extract.donees import antecedent, collectives, donees
 
 
 def fields(text: str) -> list[tuple[str, str, str, str, str, str]]:
@@ -346,3 +348,32 @@ def test_a_donee_named_after_his_epithet() -> None:
         ("Boddiya", "", "", ""),
         ("Aṁkaya", "Rāmadeva", "Śivakumāra Bhaṭṭa", "Bhāradvāja"),
     ]
+
+
+@pytest.mark.parametrize(
+    ("praise", "name"),
+    [
+        ("He had a son, this one named Paṇḍiya, who is pure. ", "Paṇḍiya"),
+        ("The son of this abode of virtue is named Vajra. ", "Vajra"),
+        ("His son in turn is the krama reciter Reverend Viddamayya. ", "Viddamayya"),
+        (
+            "His son is a servant of the king whose epithet is Kaliyartti. Foes are "
+            "terrified to see this Bhaṇḍanāditya appear. ",
+            "Bhaṇḍanāditya",
+        ),
+    ],
+)
+def test_to_him_refers_to_the_last_man_the_praise_introduces(
+    praise: str, name: str
+) -> None:
+    text = praise + "To him we have granted the village."
+    found = antecedent(text, text.index("To him"))
+    assert found is not None and found[0] == name
+
+
+def test_a_simile_is_no_antecedent() -> None:
+    text = (
+        "The son of these two, as the Sun is the son of Aditi, is the bright and "
+        "most venerable Cīḍamārya. To him we have given the village."
+    )
+    assert antecedent(text, text.index("To him")) is None

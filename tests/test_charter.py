@@ -2,7 +2,8 @@
 
 import pytest
 
-from extract.charter import donee_key, tax_status
+from extract.charter import donee_key, rows, tax_status
+from extract.dharma_tei import Edition, Paragraph
 
 
 @pytest.mark.parametrize(
@@ -41,3 +42,38 @@ def test_other_exemptions_are_no_remission() -> None:
 )
 def test_a_donees_key_keeps_his_titles_as_written(name_raw: str, key: str) -> None:
     assert donee_key(name_raw) == key
+
+
+def edition(*texts: str) -> Edition:
+    return Edition(
+        file="x.xml",
+        title="",
+        licence="",
+        translation=tuple(Paragraph(lines=f"{i}", text=t) for i, t in enumerate(texts)),
+    )
+
+
+def test_to_him_gives_a_marked_donee_named_in_the_praise() -> None:
+    x = rows(
+        "INSX",
+        edition(
+            "He had a son, this one named Paṇḍiya, who is pure.",
+            "To this man we have given the village named Kuḍivāḍa.",
+        ),
+        ("", ""),
+    )
+    assert [(d.name, d.locus, d.rule) for d in x.donees] == [
+        ("Paṇḍiya", "translation 0", "donee-anaphora"),
+    ]
+
+
+def test_to_him_is_not_resolved_where_a_donee_is_read() -> None:
+    x = rows(
+        "INSX",
+        edition(
+            "He had a son, this one named Paṇḍiya.",
+            "To him and to Viṣṇuśarman we have given the village named Kuḍivāḍa.",
+        ),
+        ("", ""),
+    )
+    assert [(d.name, d.rule) for d in x.donees] == [("Viṣṇuśarman", "donee")]

@@ -150,6 +150,33 @@ GRANDFATHER = re.compile(
 LINEAGE_IN_SEGMENT = re.compile(r"\b(?:grand)?sons? of\b")
 
 
+# "To him we have granted …", after the donee's lineage and praise (ask
+# 2026-12-13-anaphora, owner 2026-12-14: resolve by rule and mark it).
+TO_HIM = re.compile(r"\b(?:[Tt]o (?:him|this man)\b|(?:granted|given) to him\b)")
+# How the praise introduces the man "him" refers to: "He had a son, this one
+# named Paṇḍiya", "is named Vajra", "His son in turn is the krama reciter
+# Reverend Viddamayya", "this Bhaṇḍanāditya". The last before "To him" is taken.
+ANTECEDENT = re.compile(
+    rf"\bhad a son,? (?:this one )?(?:named |called )?(?P<a>{CAP})"
+    rf"|\bis named (?P<b>{CAP})"
+    rf"|\b(?:[Hh]is|[Tt]he(?: dear)?) son\b[^.;]{{0,200}}?\b(?:is|was) "
+    rf"(?:the (?:(?!of\b)[a-z-]+ ){{0,3}})?(?:(?:Reverend|Master|Lord) )?(?P<c>{CAP})"
+    rf"|\bthis (?P<d>{CAP})"
+)
+# The praise can run long: 00049 names Vajra about 3,200 characters before.
+LOOKBACK = 4000
+
+
+def antecedent(text: str, end: int) -> tuple[str, int] | None:
+    """The man a "To him" at `end` refers back to: the last one the praise introduces."""
+    found = list(ANTECEDENT.finditer(text, max(0, end - LOOKBACK), end))
+    if not found:
+        return None
+    last = found[-1]
+    group = last.lastgroup or ""
+    return last.group(group), last.start(group)
+
+
 @dataclass(frozen=True)
 class DoneeMention:
     name: str
