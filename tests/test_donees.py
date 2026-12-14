@@ -239,3 +239,25 @@ def test_names_keep_their_words_as_written() -> None:
             "the talented Āḍiśarman",
         ),
     ]
+
+
+def test_a_donee_named_again_after_his_lineage_is_one_donee() -> None:
+    text = (
+        "we have given the village to Maṇḍaśarman, who is the grandson of "
+        "Agniśarman of the Vatsa gotra and the son of the talented Āḍiśarman—to "
+        "this Maṇḍaśarman who is devoted to his lord."
+    )
+    assert fields(text) == [
+        ("Maṇḍaśarman", "Vatsa", "", "", "Āḍiśarman", "Agniśarman"),
+    ]
+
+
+def test_two_donees_of_one_name_in_a_list_stay_two() -> None:
+    text = (
+        "we have given it to Droṇaśarman of the Kāśyapa gotra, one share; to "
+        "Droṇaśarman of the Kauṇḍinya gotra, one share."
+    )
+    assert [(n, g) for n, g, _, _, _, _ in fields(text)] == [
+        ("Droṇaśarman", "Kāśyapa"),
+        ("Droṇaśarman", "Kauṇḍinya"),
+    ]

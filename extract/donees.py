@@ -49,6 +49,8 @@ LINEAGE = re.compile(r"\b[Tt]o (?:the (?:(?:great-)?grand)?sons? of|these)\b")
 LISTED = re.compile(
     rf"; (?:and )?(?P<phrase>(?P<run>{CAP}))(?P<next>)(?=,? (?:a )?(?:resident of|of the) )"
 )
+# "to this X" after X was named: the same donee, not a second one (00054).
+RESUMED = re.compile(r"(?:this|that) ")
 # A second donee joined to the first: "to Svāmiyaśas and Viṣṇuyaśas".
 AND = re.compile(
     rf" and (?:to )?(?P<phrase>(?:the )?(?P<run>{CAP}))(?P<next> [\w\u0300-\u036f]+)?"
@@ -211,12 +213,20 @@ def _openings(sentence: str) -> list[Opening]:
     listed = [m for m in LISTED.finditer(sentence, begun) if _opens_donee(m, sentence)]
     firsts = [*openers, *listed]
     seconds = [AND.match(sentence, m.end("run")) for m in firsts]
-    starts = sorted(
+    ordered = sorted(
         [*firsts, *(m for m in seconds if m and _opens_donee(m, sentence))],
         key=lambda m: m.start("run"),
     )
+    starts = [m for i, m in enumerate(ordered) if not _resumes(m, ordered[:i])]
     floors = [0, *(m.end("run") for m in starts)]
     return [_opening(sentence, m, f) for m, f in zip(starts, floors, strict=False)]
+
+
+def _resumes(match: re.Match[str], earlier: list[re.Match[str]]) -> bool:
+    """ "—to this Maṇḍaśarman" names again a donee opened earlier in the sentence."""
+    return bool(RESUMED.match(match.group("phrase"))) and _name(match) in {
+        _name(e) for e in earlier
+    }
 
 
 def _opening(sentence: str, match: re.Match[str], floor: int) -> Opening:
