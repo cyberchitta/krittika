@@ -61,10 +61,10 @@ def test_a_reading_with_every_answer_finds_them_all(name: str) -> None:
     assert result.missed == ()
 
 
-def test_the_checklist_has_130_items() -> None:
+def test_the_checklist_has_132_items() -> None:
     assert (
         sum(len(known(n)[1].observations) + len(known(n)[1].relations) for n in RAW)
-        == 130
+        == 132
     )
 
 

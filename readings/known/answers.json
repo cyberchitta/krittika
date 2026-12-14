@@ -643,10 +643,22 @@
     "resolved": false
    },
    {
-    "kind": "kin_of",
+    "kind": "child_of",
     "from_raw": "Rāmaśarman",
-    "to_raw": "Hariśarman",
+    "to_raw": "sister",
     "resolved": false
+   },
+   {
+    "kind": "sibling_of",
+    "from_raw": "sister",
+    "to_raw": "Hariśarman",
+    "resolved": true
+   },
+   {
+    "kind": "sibling_of",
+    "from_raw": "sister",
+    "to_raw": "Śivaśarman",
+    "resolved": true
    }
   ]
  },

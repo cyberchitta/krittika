@@ -18,6 +18,6 @@ Eight invented charters written in the style of the Vengi translations, `k1.txt`
 - **Observations.** One counts as found when the reading has an observation of the same `kind`, in the same paragraph, whose `raw` overlaps the expected `raw`. Each expected attribute must be present, with a value that contains the expected value or is contained in it, ignoring case.
 - **Relations.** One counts as found when the reading has a relation of the same `kind` whose `from` and `to` are observations whose `raw` overlaps the expected `from_raw` and `to_raw`. Where the expected endpoint is a grant, any `grant` observation in that text will do. A relation expected with `resolved: true` must be marked resolved. One expected with `false` may be either.
 - Relations are scored after references are collapsed. Each end of a relation follows `refers_to` to the observations that refer to nothing further, fanning out where a reference names several, and a relation whose end moved counts as resolved. The `refers_to` relations are scored as given.
-- A reader's score is the share of the 130 items found.
+- A reader's score is the share of the checklist's items found.
 
 These texts are read in the same batch as the corpus and never enter any build.
