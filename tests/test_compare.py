@@ -151,3 +151,89 @@ def test_one_reader_never_puts_two_observations_in_one_item() -> None:
         ],
     )
     assert sorted(len(i.members) for i in compare(TEXT, [a, b]).items) == [1, 2]
+
+
+def test_a_reader_who_relates_a_pronoun_agrees_with_one_who_relates_the_name() -> None:
+    text = Text.create([("verse 1", "Peddaya was learned. He had a son named Pōtana.")])
+    obs: list[Obs] = [("person", "Peddaya", 1, {}), ("person", "Pōtana", 1, {})]
+    a = Reader(
+        "a",
+        parse(
+            json.dumps(
+                {
+                    "observations": [
+                        {
+                            "id": f"o{i}",
+                            "kind": k,
+                            "raw": r,
+                            "paragraph": p,
+                            "attributes": at,
+                        }
+                        for i, (k, r, p, at) in enumerate(obs, 1)
+                    ]
+                    + [
+                        {
+                            "id": "o3",
+                            "kind": "person",
+                            "raw": "He",
+                            "paragraph": 1,
+                            "attributes": {},
+                        }
+                    ],
+                    "relations": [
+                        {
+                            "kind": "child_of",
+                            "from": "o2",
+                            "to": "o3",
+                            "raw": "He had a son",
+                            "paragraph": 1,
+                            "resolved": False,
+                        },
+                        {
+                            "kind": "refers_to",
+                            "from": "o3",
+                            "to": "o1",
+                            "raw": "He",
+                            "paragraph": 1,
+                            "resolved": True,
+                        },
+                    ],
+                }
+            ),
+            text,
+        ),
+        True,
+    )
+    b = Reader(
+        "b",
+        parse(
+            json.dumps(
+                {
+                    "observations": [
+                        {
+                            "id": f"o{i}",
+                            "kind": k,
+                            "raw": r,
+                            "paragraph": p,
+                            "attributes": at,
+                        }
+                        for i, (k, r, p, at) in enumerate(obs, 1)
+                    ],
+                    "relations": [
+                        {
+                            "kind": "child_of",
+                            "from": "o2",
+                            "to": "o1",
+                            "raw": "He had a son named Pōtana",
+                            "paragraph": 1,
+                            "resolved": True,
+                        },
+                    ],
+                }
+            ),
+            text,
+        ),
+        True,
+    )
+    groups = {(r.kind, r.group) for r in compare(text, [a, b]).relations}
+    assert ("child_of", Group.AGREED) in groups

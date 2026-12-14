@@ -5,7 +5,7 @@ A reading that fails is refused with every problem found, never repaired.
 
 import json
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache
 from pathlib import Path
 from typing import cast
@@ -135,3 +135,46 @@ def _misquote(who: str, raw: str, number: int, body: str | None) -> str:
     if body is None:
         return f"{who}: paragraph {number} does not exist"
     return f"{who}: {raw!r} is not in paragraph {number}"
+
+
+def collapse(reading: Reading) -> Reading:
+    """Relations moved off pronouns and references onto the names they stand for.
+
+    Each end of a relation follows `refers_to` to the observations that refer
+    to nothing further; a reference to several fans out to each. A relation
+    whose end moved is resolved. The `refers_to` relations stay as they are:
+    they are the claim a reader made.
+    """
+    targets: dict[str, list[str]] = {}
+    for r in reading.relations:
+        if r.kind == "refers_to":
+            targets.setdefault(r.source, []).append(r.target)
+    moved = [
+        replace(
+            r, source=s, target=t, resolved=r.resolved or (s, t) != (r.source, r.target)
+        )
+        for r in reading.relations
+        for s in (_ends(r.source, targets) if r.kind != "refers_to" else (r.source,))
+        for t in (_ends(r.target, targets) if r.kind != "refers_to" else (r.target,))
+    ]
+    return replace(reading, relations=tuple(moved))
+
+
+def _ends(start: str, targets: dict[str, list[str]]) -> tuple[str, ...]:
+    """The observations a chain of references from `start` ends at: those that refer to nothing.
+
+    A cycle with no such end leaves `start` where it is.
+    """
+    seen: set[str] = set()
+    ends: list[str] = []
+    stack = [start]
+    while stack:
+        here = stack.pop()
+        if here in seen:
+            continue
+        seen.add(here)
+        if here in targets:
+            stack.extend(reversed(targets[here]))
+        else:
+            ends.append(here)
+    return tuple(ends) or (start,)

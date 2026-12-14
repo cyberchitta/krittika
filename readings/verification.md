@@ -22,7 +22,7 @@ A reading that fails is refused.
 
 ## Comparison
 
-Readers are compared by kind and by where their words stand: the same paragraph and overlapping spans. They are never compared by name. Each observation falls into one of four groups:
+Readers are compared by kind and by where their words stand: the same paragraph and overlapping spans. They are never compared by name. Relations are compared between the aligned observations after references are collapsed, as `known/README.md` sets out for scoring. Each observation falls into one of four groups:
 
 - agreed by every agent reader;
 - disagreed on an attribute or relation;

@@ -7,7 +7,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from readings.reading import Refused, parse
+from readings.reading import Observation, Reading, Refused, Relation, collapse, parse
 from readings.text import Text
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -125,3 +125,66 @@ def test_any_altered_quotation_is_refused(
     n = data.draw(st.integers(0, len(cited) - 1))
     altered = [(p, raw + "§" if i == n else raw) for i, (p, raw) in enumerate(cited)]
     assert any(" is not in paragraph " in p for p in refused(reading_of(altered)))
+
+
+def chain(*rels: tuple[str, str, str]) -> Reading:
+    observations = tuple(
+        Observation(i, "person", i, 1, ())
+        for i in sorted({e for _, s, t in rels for e in (s, t)})
+    )
+    return Reading(
+        observations,
+        tuple(Relation(k, s, t, "x", 1, k == "refers_to", "") for k, s, t in rels),
+    )
+
+
+def ends(reading: Reading) -> list[tuple[str, str, str, bool]]:
+    return [
+        (r.kind, r.source, r.target, r.resolved) for r in collapse(reading).relations
+    ]
+
+
+def test_a_relation_follows_a_chain_of_references_to_the_name() -> None:
+    reading = chain(
+        ("child_of", "son", "he"),
+        ("refers_to", "he", "minister"),
+        ("refers_to", "minister", "Peddaya"),
+    )
+    assert ends(reading) == [
+        ("child_of", "son", "Peddaya", True),
+        ("refers_to", "he", "minister", True),
+        ("refers_to", "minister", "Peddaya", True),
+    ]  # fmt: skip
+
+
+def test_a_reference_to_several_fans_out_and_a_named_end_stays() -> None:
+    reading = chain(
+        ("receives", "these two", "grant"),
+        ("refers_to", "these two", "X"),
+        ("refers_to", "these two", "Y"),
+    )
+    assert ends(reading)[:2] == [("receives", "X", "grant", True), ("receives", "Y", "grant", True)]  # fmt: skip
+
+
+def test_a_relation_with_no_reference_is_unchanged() -> None:
+    assert ends(chain(("child_of", "X", "Y"))) == [("child_of", "X", "Y", False)]
+
+
+def test_a_cycle_of_references_leaves_the_relation_where_it_was() -> None:
+    reading = chain(
+        ("child_of", "X", "a"), ("refers_to", "a", "b"), ("refers_to", "b", "a")
+    )
+    assert ends(reading)[0] == ("child_of", "X", "a", False)
+
+
+def test_two_references_to_one_name_move_a_relation_there_once() -> None:
+    reading = chain(
+        ("child_of", "X", "he"),
+        ("refers_to", "he", "the minister"),
+        ("refers_to", "he", "the learned one"),
+        ("refers_to", "the minister", "Peddaya"),
+        ("refers_to", "the learned one", "Peddaya"),
+    )
+    assert [e for e in ends(reading) if e[0] == "child_of"] == [
+        ("child_of", "X", "Peddaya", True)
+    ]

@@ -7,10 +7,10 @@ in it.
 """
 
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 
-from readings.reading import Observation, Reading, Relation
+from readings.reading import Observation, Reading, Relation, collapse
 from readings.text import Text
 
 
@@ -80,7 +80,12 @@ class Comparison:
 
 
 def compare(text: Text, readers: list[Reader]) -> Comparison:
-    """Every reading must already have passed `reading.parse` against `text`."""
+    """Every reading must already have passed `reading.parse` against `text`.
+
+    Relations are compared once references are collapsed onto the names they
+    stand for, so a reader who relates "He" and one who relates the name agree.
+    """
+    readers = [replace(r, reading=collapse(r.reading)) for r in readers]
     clusters = _cluster([_spans(r.name, r.reading, text) for r in readers])
     agents = frozenset(r.name for r in readers if r.agent)
     items = tuple(_item(c, agents) for c in clusters)
