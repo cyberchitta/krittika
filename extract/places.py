@@ -139,9 +139,11 @@ GRANT = re.compile(r"\b(?:given|granted|donated|bestowed|gave|give|grant)\b")
 CLAUSE_BREAK = re.compile(r"[.;:—]")
 LAND = re.compile(r"\b(?:fields?|plots?|homesteads?|land|orchard)\b")
 # The land comes first and the village is where it lies: "a field … at the
-# village named X", "a plot … to the south of the village named X".
+# village named X", "a plot … to the south of the village named X", "the hamlet
+# named Y of the village X" (00046). Not in LAND: a village given "with its
+# hamlets" is still given whole.
 LAND_THEN_VILLAGE = re.compile(
-    r"\b(?:fields?|plots?|homesteads?|land|orchard)\b"
+    r"\b(?:fields?|plots?|homesteads?|land|orchard|hamlet)\b"
     rf"[^.]*?(?:\bat|\bin|\bof|(?:to the|in the) {DIRECTION}(?: direction)? of)"
     r" (?:\[?the village\]? |the village (?:named |called )?|\[the village\] )?$"
 )

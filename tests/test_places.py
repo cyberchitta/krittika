@@ -265,3 +265,14 @@ def test_householders_of_a_district_named_in_two_words_reside_nowhere() -> None:
         ("Kaṇḍerṟvāḍi", "administrative unit"),
         ("Ḻūḷā", "residence"),
     ]
+
+
+def test_the_village_a_given_hamlet_belongs_to_was_not_itself_given() -> None:
+    text = (
+        "The hamlet named Beṭipūṇḍi of the village Prāndoṟu in your district "
+        "comprises a part of this donation, granted, along with the dues."
+    )
+    assert [(n, role) for n, _, role, _ in table(text)] == [
+        ("Beṭipūṇḍi", "granted"),
+        ("Prāndoṟu", "grant locality"),
+    ]
