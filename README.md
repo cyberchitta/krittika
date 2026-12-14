@@ -21,6 +21,7 @@ Scaffold only. No data yet.
 | `data/` | Generated | Committed, always rebuildable. |
 | `protocol/` | Criteria | Written before any identification work starts. |
 | `reports/` | Generated | Coverage and name-collision worklists. |
+| `readings/` | Input | Each text read whole, by more than one reader; see `readings/README.md`. Not part of a release. |
 
 ## Setup
 

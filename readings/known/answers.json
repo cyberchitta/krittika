@@ -1,0 +1,923 @@
+{
+ "k1": {
+  "observations": [
+   {
+    "kind": "person",
+    "raw": "Gaṇḍavarman",
+    "paragraph": 2,
+    "attributes": {
+     "title": "King [mahārāja]"
+    }
+   },
+   {
+    "kind": "place",
+    "raw": "Koḍalūru",
+    "paragraph": 2,
+    "attributes": {
+     "type": "village"
+    }
+   },
+   {
+    "kind": "place",
+    "raw": "Pāṁbuḻu",
+    "paragraph": 2,
+    "attributes": {
+     "type": "district"
+    }
+   },
+   {
+    "kind": "grant",
+    "raw": "given this village",
+    "paragraph": 3,
+    "attributes": {
+     "occasion": "an eclipse of the moon",
+     "tax_status": "exempt from all taxes"
+    }
+   },
+   {
+    "kind": "person",
+    "raw": "Nārāyaṇaśarman",
+    "paragraph": 3,
+    "attributes": {
+     "gotra": "Kāśyapa",
+     "school": "Āpastamba"
+    }
+   },
+   {
+    "kind": "person",
+    "raw": "Keśavaśarman",
+    "paragraph": 3,
+    "attributes": {}
+   },
+   {
+    "kind": "person",
+    "raw": "Mādhavaśarman",
+    "paragraph": 3,
+    "attributes": {}
+   },
+   {
+    "kind": "place",
+    "raw": "Peṟumbaṟṟu",
+    "paragraph": 3,
+    "attributes": {
+     "type": "village"
+    }
+   },
+   {
+    "kind": "place",
+    "raw": "Tummalapūḍi",
+    "paragraph": 4,
+    "attributes": {}
+   },
+   {
+    "kind": "place",
+    "raw": "Velpūru",
+    "paragraph": 4,
+    "attributes": {}
+   },
+   {
+    "kind": "place",
+    "raw": "Kaṭṭavāḍi",
+    "paragraph": 4,
+    "attributes": {}
+   },
+   {
+    "kind": "place",
+    "raw": "Muṇḍeru",
+    "paragraph": 4,
+    "attributes": {
+     "type": "river"
+    }
+   },
+   {
+    "kind": "person",
+    "raw": "Bhīmaya",
+    "paragraph": 5,
+    "attributes": {
+     "office": "executor"
+    }
+   }
+  ],
+  "relations": [
+   {
+    "kind": "within",
+    "from_raw": "Koḍalūru",
+    "to_raw": "Pāṁbuḻu",
+    "resolved": false
+   },
+   {
+    "kind": "child_of",
+    "from_raw": "Nārāyaṇaśarman",
+    "to_raw": "Keśavaśarman",
+    "resolved": false
+   },
+   {
+    "kind": "grandchild_of",
+    "from_raw": "Nārāyaṇaśarman",
+    "to_raw": "Mādhavaśarman",
+    "resolved": false
+   },
+   {
+    "kind": "resident_of",
+    "from_raw": "Nārāyaṇaśarman",
+    "to_raw": "Peṟumbaṟṟu",
+    "resolved": false
+   },
+   {
+    "kind": "receives",
+    "from_raw": "Nārāyaṇaśarman",
+    "to_raw": "given this village",
+    "resolved": false
+   },
+   {
+    "kind": "granted_land",
+    "from_raw": "Koḍalūru",
+    "to_raw": "given this village",
+    "resolved": true
+   },
+   {
+    "kind": "bounds",
+    "from_raw": "Tummalapūḍi",
+    "to_raw": "Koḍalūru",
+    "resolved": true
+   },
+   {
+    "kind": "executor_of",
+    "from_raw": "Bhīmaya",
+    "to_raw": "given this village",
+    "resolved": true
+   }
+  ]
+ },
+ "k2": {
+  "observations": [
+   {
+    "kind": "person",
+    "raw": "Raṇamalla",
+    "paragraph": 1,
+    "attributes": {}
+   },
+   {
+    "kind": "person",
+    "raw": "Gaṇḍavarman",
+    "paragraph": 1,
+    "attributes": {}
+   },
+   {
+    "kind": "place",
+    "raw": "Allivāka",
+    "paragraph": 1,
+    "attributes": {
+     "type": "village"
+    }
+   },
+   {
+    "kind": "grant",
+    "raw": "given a field",
+    "paragraph": 2,
+    "attributes": {
+     "extent": "twelve nivartanas",
+     "tax_status": "exempt from all taxes"
+    }
+   },
+   {
+    "kind": "person",
+    "raw": "Sūryaśarman",
+    "paragraph": 2,
+    "attributes": {
+     "gotra": "Vatsa"
+    }
+   },
+   {
+    "kind": "person",
+    "raw": "Candraśarman",
+    "paragraph": 2,
+    "attributes": {
+     "gotra": "Vatsa"
+    }
+   },
+   {
+    "kind": "person",
+    "raw": "Govindaśarman",
+    "paragraph": 2,
+    "attributes": {}
+   },
+   {
+    "kind": "formula",
+    "raw": "Whosoever would seize land",
+    "paragraph": 3,
+    "attributes": {}
+   }
+  ],
+  "relations": [
+   {
+    "kind": "child_of",
+    "from_raw": "Raṇamalla",
+    "to_raw": "Gaṇḍavarman",
+    "resolved": false
+   },
+   {
+    "kind": "receives",
+    "from_raw": "Sūryaśarman",
+    "to_raw": "given a field",
+    "resolved": false
+   },
+   {
+    "kind": "receives",
+    "from_raw": "Candraśarman",
+    "to_raw": "given a field",
+    "resolved": false
+   },
+   {
+    "kind": "child_of",
+    "from_raw": "Sūryaśarman",
+    "to_raw": "Govindaśarman",
+    "resolved": false
+   },
+   {
+    "kind": "child_of",
+    "from_raw": "Candraśarman",
+    "to_raw": "Govindaśarman",
+    "resolved": false
+   },
+   {
+    "kind": "granted_land",
+    "from_raw": "Allivāka",
+    "to_raw": "given a field",
+    "resolved": true
+   }
+  ]
+ },
+ "k3": {
+  "observations": [
+   {
+    "kind": "person",
+    "raw": "Raṇamalla",
+    "paragraph": 2,
+    "attributes": {}
+   },
+   {
+    "kind": "person",
+    "raw": "Peddaya",
+    "paragraph": 2,
+    "attributes": {
+     "office": "minister [mantrin]"
+    }
+   },
+   {
+    "kind": "person",
+    "raw": "Pōtana",
+    "paragraph": 3,
+    "attributes": {}
+   },
+   {
+    "kind": "place",
+    "raw": "Kollūru",
+    "paragraph": 4,
+    "attributes": {
+     "type": "district"
+    }
+   },
+   {
+    "kind": "place",
+    "raw": "Ūṭakūru",
+    "paragraph": 4,
+    "attributes": {
+     "type": "village"
+    }
+   },
+   {
+    "kind": "grant",
+    "raw": "granted the village named Ūṭakūru",
+    "paragraph": 4,
+    "attributes": {
+     "tax_status": "rent-free holding [mānya]"
+    }
+   },
+   {
+    "kind": "person",
+    "raw": "Vāmana",
+    "paragraph": 5,
+    "attributes": {}
+   },
+   {
+    "kind": "person",
+    "raw": "Mallōja",
+    "paragraph": 5,
+    "attributes": {
+     "office": "goldsmith"
+    }
+   }
+  ],
+  "relations": [
+   {
+    "kind": "child_of",
+    "from_raw": "Pōtana",
+    "to_raw": "Peddaya",
+    "resolved": false
+   },
+   {
+    "kind": "refers_to",
+    "from_raw": "him",
+    "to_raw": "Pōtana",
+    "resolved": true
+   },
+   {
+    "kind": "receives",
+    "from_raw": "Pōtana",
+    "to_raw": "granted the village named Ūṭakūru",
+    "resolved": true
+   },
+   {
+    "kind": "granted_land",
+    "from_raw": "Ūṭakūru",
+    "to_raw": "granted the village named Ūṭakūru",
+    "resolved": false
+   },
+   {
+    "kind": "composer_of",
+    "from_raw": "Vāmana",
+    "to_raw": "granted the village named Ūṭakūru",
+    "resolved": true
+   },
+   {
+    "kind": "engraver_of",
+    "from_raw": "Mallōja",
+    "to_raw": "granted the village named Ūṭakūru",
+    "resolved": true
+   }
+  ]
+ },
+ "k4": {
+  "observations": [
+   {
+    "kind": "place",
+    "raw": "Velnāṇḍu",
+    "paragraph": 1,
+    "attributes": {
+     "type": "district"
+    }
+   },
+   {
+    "kind": "place",
+    "raw": "Cinnapalli",
+    "paragraph": 2,
+    "attributes": {
+     "type": "hamlet"
+    }
+   },
+   {
+    "kind": "place",
+    "raw": "Tellūru",
+    "paragraph": 2,
+    "attributes": {
+     "type": "village"
+    }
+   },
+   {
+    "kind": "grant",
+    "raw": "given the hamlet Cinnapalli",
+    "paragraph": 2,
+    "attributes": {
+     "tax_status": "exempt from all taxes"
+    }
+   },
+   {
+    "kind": "person",
+    "raw": "Erraya",
+    "paragraph": 2,
+    "attributes": {}
+   },
+   {
+    "kind": "person",
+    "raw": "Kāmāmbā",
+    "paragraph": 2,
+    "attributes": {
+     "sex": "female"
+    }
+   },
+   {
+    "kind": "place",
+    "raw": "Nūtalapāḍu",
+    "paragraph": 2,
+    "attributes": {}
+   },
+   {
+    "kind": "person",
+    "raw": "Vīrapa",
+    "paragraph": 3,
+    "attributes": {
+     "gotra": "Bhāradvāja"
+    }
+   },
+   {
+    "kind": "grant",
+    "raw": "a plot of four nivartanas",
+    "paragraph": 3,
+    "attributes": {
+     "extent": "four nivartanas"
+    }
+   }
+  ],
+  "relations": [
+   {
+    "kind": "part_of",
+    "from_raw": "Cinnapalli",
+    "to_raw": "Tellūru",
+    "resolved": false
+   },
+   {
+    "kind": "child_of",
+    "from_raw": "Erraya",
+    "to_raw": "Kāmāmbā",
+    "resolved": false
+   },
+   {
+    "kind": "resident_of",
+    "from_raw": "Erraya",
+    "to_raw": "Nūtalapāḍu",
+    "resolved": false
+   },
+   {
+    "kind": "receives",
+    "from_raw": "Erraya",
+    "to_raw": "given the hamlet Cinnapalli",
+    "resolved": false
+   },
+   {
+    "kind": "receives",
+    "from_raw": "Vīrapa",
+    "to_raw": "a plot of four nivartanas",
+    "resolved": false
+   },
+   {
+    "kind": "granted_land",
+    "from_raw": "Cinnapalli",
+    "to_raw": "a plot of four nivartanas",
+    "resolved": true
+   }
+  ]
+ },
+ "k5": {
+  "observations": [
+   {
+    "kind": "place",
+    "raw": "Penugoṇḍa",
+    "paragraph": 1,
+    "attributes": {
+     "type": "village"
+    }
+   },
+   {
+    "kind": "place",
+    "raw": "Pedavāḍa",
+    "paragraph": 2,
+    "attributes": {
+     "type": "village"
+    }
+   },
+   {
+    "kind": "grant",
+    "raw": "given the village Pedavāḍa",
+    "paragraph": 2,
+    "attributes": {
+     "tax_status": "exempt from all taxes"
+    }
+   },
+   {
+    "kind": "person",
+    "raw": "Bhīmeśvara",
+    "paragraph": 2,
+    "attributes": {}
+   },
+   {
+    "kind": "place",
+    "raw": "Draksārāmam",
+    "paragraph": 2,
+    "attributes": {}
+   },
+   {
+    "kind": "person",
+    "raw": "Śivānanda",
+    "paragraph": 3,
+    "attributes": {}
+   },
+   {
+    "kind": "institution",
+    "raw": "the monastery of Golakī",
+    "paragraph": 3,
+    "attributes": {}
+   },
+   {
+    "kind": "person",
+    "raw": "Kaliyamma",
+    "paragraph": 4,
+    "attributes": {
+     "office": "general [senāpati]"
+    }
+   }
+  ],
+  "relations": [
+   {
+    "kind": "receives",
+    "from_raw": "Bhīmeśvara",
+    "to_raw": "given the village Pedavāḍa",
+    "resolved": false
+   },
+   {
+    "kind": "granted_land",
+    "from_raw": "Pedavāḍa",
+    "to_raw": "given the village Pedavāḍa",
+    "resolved": false
+   },
+   {
+    "kind": "resident_of",
+    "from_raw": "Śivānanda",
+    "to_raw": "the monastery of Golakī",
+    "resolved": false
+   },
+   {
+    "kind": "requester_of",
+    "from_raw": "Kaliyamma",
+    "to_raw": "given the village Pedavāḍa",
+    "resolved": true
+   }
+  ]
+ },
+ "k6": {
+  "observations": [
+   {
+    "kind": "place",
+    "raw": "Kaṁcerla",
+    "paragraph": 1,
+    "attributes": {
+     "type": "village"
+    }
+   },
+   {
+    "kind": "place",
+    "raw": "Guddavāḍi",
+    "paragraph": 1,
+    "attributes": {
+     "type": "district"
+    }
+   },
+   {
+    "kind": "place",
+    "raw": "Gaṇḍapuram",
+    "paragraph": 2,
+    "attributes": {}
+   },
+   {
+    "kind": "grant",
+    "raw": "given the village Kaṁcerla",
+    "paragraph": 2,
+    "attributes": {}
+   },
+   {
+    "kind": "person",
+    "raw": "Hariśarman",
+    "paragraph": 2,
+    "attributes": {
+     "gotra": "Gautama"
+    }
+   },
+   {
+    "kind": "person",
+    "raw": "Śivaśarman",
+    "paragraph": 2,
+    "attributes": {
+     "gotra": "Gautama"
+    }
+   },
+   {
+    "kind": "grant",
+    "raw": "given a tenth part of this village",
+    "paragraph": 3,
+    "attributes": {}
+   },
+   {
+    "kind": "person",
+    "raw": "Rāmaśarman",
+    "paragraph": 3,
+    "attributes": {
+     "gotra": "Atreya"
+    }
+   },
+   {
+    "kind": "date",
+    "raw": "twelfth year",
+    "paragraph": 4,
+    "attributes": {}
+   }
+  ],
+  "relations": [
+   {
+    "kind": "within",
+    "from_raw": "Kaṁcerla",
+    "to_raw": "Guddavāḍi",
+    "resolved": false
+   },
+   {
+    "kind": "renamed_as",
+    "from_raw": "Kaṁcerla",
+    "to_raw": "Gaṇḍapuram",
+    "resolved": false
+   },
+   {
+    "kind": "receives",
+    "from_raw": "Hariśarman",
+    "to_raw": "given the village Kaṁcerla",
+    "resolved": false
+   },
+   {
+    "kind": "gives",
+    "from_raw": "Hariśarman",
+    "to_raw": "given a tenth part of this village",
+    "resolved": false
+   },
+   {
+    "kind": "receives",
+    "from_raw": "Rāmaśarman",
+    "to_raw": "given a tenth part of this village",
+    "resolved": false
+   },
+   {
+    "kind": "kin_of",
+    "from_raw": "Rāmaśarman",
+    "to_raw": "Hariśarman",
+    "resolved": false
+   }
+  ]
+ },
+ "k7": {
+  "observations": [
+   {
+    "kind": "place",
+    "raw": "Veṅgī",
+    "paragraph": 1,
+    "attributes": {
+     "type": "country"
+    }
+   },
+   {
+    "kind": "place",
+    "raw": "Trikaliṅga",
+    "paragraph": 1,
+    "attributes": {}
+   },
+   {
+    "kind": "place",
+    "raw": "Cakrakūṭa",
+    "paragraph": 1,
+    "attributes": {
+     "type": "city"
+    }
+   },
+   {
+    "kind": "place",
+    "raw": "Pāṟapura",
+    "paragraph": 1,
+    "attributes": {}
+   },
+   {
+    "kind": "group",
+    "raw": "Raṭṭas",
+    "paragraph": 1,
+    "attributes": {}
+   },
+   {
+    "kind": "place",
+    "raw": "Ayodhyā",
+    "paragraph": 2,
+    "attributes": {}
+   },
+   {
+    "kind": "place",
+    "raw": "Nāḍeṇḍla",
+    "paragraph": 3,
+    "attributes": {
+     "type": "district"
+    }
+   },
+   {
+    "kind": "place",
+    "raw": "Gōpavaram",
+    "paragraph": 3,
+    "attributes": {
+     "type": "village"
+    }
+   },
+   {
+    "kind": "grant",
+    "raw": "given the village Gōpavaram",
+    "paragraph": 3,
+    "attributes": {
+     "tax_status": "exempt from all taxes"
+    }
+   },
+   {
+    "kind": "person",
+    "raw": "Lakṣmīdhara",
+    "paragraph": 3,
+    "attributes": {
+     "gotra": "Śāṇḍilya",
+     "school": "Bahvṛca"
+    }
+   },
+   {
+    "kind": "person",
+    "raw": "Śrīdhara",
+    "paragraph": 3,
+    "attributes": {}
+   }
+  ],
+  "relations": [
+   {
+    "kind": "child_of",
+    "from_raw": "Raṇamalla",
+    "to_raw": "Gaṇḍavarman",
+    "resolved": false
+   },
+   {
+    "kind": "refers_to",
+    "from_raw": "your district",
+    "to_raw": "Nāḍeṇḍla",
+    "resolved": true
+   },
+   {
+    "kind": "within",
+    "from_raw": "Gōpavaram",
+    "to_raw": "Nāḍeṇḍla",
+    "resolved": true
+   },
+   {
+    "kind": "receives",
+    "from_raw": "Lakṣmīdhara",
+    "to_raw": "given the village Gōpavaram",
+    "resolved": false
+   },
+   {
+    "kind": "child_of",
+    "from_raw": "Lakṣmīdhara",
+    "to_raw": "Śrīdhara",
+    "resolved": false
+   }
+  ]
+ },
+ "k8": {
+  "observations": [
+   {
+    "kind": "date",
+    "raw": "Śaka year eight hundred and ninety",
+    "paragraph": 1,
+    "attributes": {}
+   },
+   {
+    "kind": "date",
+    "raw": "an eclipse of the sun",
+    "paragraph": 1,
+    "attributes": {}
+   },
+   {
+    "kind": "place",
+    "raw": "Vijayavāṭikā",
+    "paragraph": 1,
+    "attributes": {}
+   },
+   {
+    "kind": "place",
+    "raw": "Muṭṭēvi",
+    "paragraph": 1,
+    "attributes": {
+     "type": "village"
+    }
+   },
+   {
+    "kind": "grant",
+    "raw": "given this village",
+    "paragraph": 2,
+    "attributes": {}
+   },
+   {
+    "kind": "person",
+    "raw": "Kēśavabhaṭṭa",
+    "paragraph": 2,
+    "attributes": {
+     "title": "caturvedin",
+     "gotra": "Kauśika"
+    }
+   },
+   {
+    "kind": "person",
+    "raw": "Viṣṇubhaṭṭa",
+    "paragraph": 2,
+    "attributes": {}
+   },
+   {
+    "kind": "person",
+    "raw": "Bhaṭṭa",
+    "paragraph": 2,
+    "attributes": {}
+   },
+   {
+    "kind": "place",
+    "raw": "Karmarāṣṭra",
+    "paragraph": 2,
+    "attributes": {
+     "type": "agrahāra"
+    }
+   },
+   {
+    "kind": "person",
+    "raw": "Nārāyaṇa",
+    "paragraph": 3,
+    "attributes": {}
+   },
+   {
+    "kind": "grant",
+    "raw": "two nivartanas of land",
+    "paragraph": 3,
+    "attributes": {
+     "extent": "two nivartanas"
+    }
+   },
+   {
+    "kind": "person",
+    "raw": "Durgaya",
+    "paragraph": 4,
+    "attributes": {
+     "office": "scribe"
+    }
+   },
+   {
+    "kind": "person",
+    "raw": "Pāṇḍaya",
+    "paragraph": 4,
+    "attributes": {}
+   }
+  ],
+  "relations": [
+   {
+    "kind": "issued_at",
+    "from_raw": "given this village",
+    "to_raw": "Vijayavāṭikā",
+    "resolved": true
+   },
+   {
+    "kind": "granted_land",
+    "from_raw": "Muṭṭēvi",
+    "to_raw": "given this village",
+    "resolved": true
+   },
+   {
+    "kind": "child_of",
+    "from_raw": "Kēśavabhaṭṭa",
+    "to_raw": "Viṣṇubhaṭṭa",
+    "resolved": false
+   },
+   {
+    "kind": "grandchild_of",
+    "from_raw": "Kēśavabhaṭṭa",
+    "to_raw": "Bhaṭṭa",
+    "resolved": false
+   },
+   {
+    "kind": "native_of",
+    "from_raw": "Kēśavabhaṭṭa",
+    "to_raw": "Karmarāṣṭra",
+    "resolved": false
+   },
+   {
+    "kind": "child_of",
+    "from_raw": "Nārāyaṇa",
+    "to_raw": "Kēśavabhaṭṭa",
+    "resolved": false
+   },
+   {
+    "kind": "receives",
+    "from_raw": "Nārāyaṇa",
+    "to_raw": "two nivartanas of land",
+    "resolved": false
+   },
+   {
+    "kind": "granted_land",
+    "from_raw": "Muṭṭēvi",
+    "to_raw": "two nivartanas of land",
+    "resolved": true
+   },
+   {
+    "kind": "writer_of",
+    "from_raw": "Durgaya",
+    "to_raw": "given this village",
+    "resolved": true
+   },
+   {
+    "kind": "child_of",
+    "from_raw": "Durgaya",
+    "to_raw": "Pāṇḍaya",
+    "resolved": false
+   }
+  ]
+ }
+}

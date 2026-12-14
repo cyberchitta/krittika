@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "readings/schema.json",
+  "title": "A reader's output for one translation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["observations", "relations"],
+  "properties": {
+    "observations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "raw", "paragraph", "attributes"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^o[0-9]+$"},
+          "kind": {
+            "enum": ["place", "person", "group", "institution", "grant", "right_or_due", "date", "formula", "other"]
+          },
+          "raw": {"type": "string", "minLength": 1},
+          "paragraph": {"type": "integer", "minimum": 1},
+          "attributes": {
+            "type": "object",
+            "additionalProperties": {"type": "string", "minLength": 1}
+          }
+        }
+      }
+    },
+    "relations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "from", "to", "raw", "paragraph", "resolved"],
+        "properties": {
+          "kind": {
+            "enum": [
+              "child_of", "grandchild_of", "sibling_of", "spouse_of", "kin_of",
+              "resident_of", "native_of", "part_of", "within", "bounds", "renamed_as",
+              "gives", "receives", "granted_land", "issued_at",
+              "executor_of", "composer_of", "writer_of", "engraver_of", "requester_of", "office_in",
+              "refers_to", "other"
+            ]
+          },
+          "from": {"type": "string", "pattern": "^o[0-9]+$"},
+          "to": {"type": "string", "pattern": "^o[0-9]+$"},
+          "raw": {"type": "string", "minLength": 1},
+          "paragraph": {"type": "integer", "minimum": 1},
+          "resolved": {"type": "boolean"},
+          "note": {"type": "string"}
+        },
+        "if": {"properties": {"kind": {"const": "other"}}},
+        "then": {"required": ["note"]}
+      }
+    }
+  }
+}

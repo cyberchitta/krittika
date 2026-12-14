@@ -18,6 +18,7 @@ Tests enforce the ones a test can reach.
 - **Every generated file carries a header** naming the script and commit that produced it.
 - **No identification before `protocol/` exists.** The geocoding protocol and confidence rubric are written and committed first, so the criteria are not shaped by the records that matter to any argument. Their date must be verifiable from this repo's history.
 - **No rows in `identifications` or `places` that are not backed by `review/identifications.csv`.**
+- **`readings/` is self-contained.** Nothing outside it writes into it, and nothing in it refers to what is built from it. `instructions.md`, `schema.json`, `verification.md` and `known/` are fixed before a batch is read; a change to any of them means the batch is read again.
 
 ## Code
 
