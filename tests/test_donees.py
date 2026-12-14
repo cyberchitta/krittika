@@ -315,3 +315,34 @@ def test_a_class_of_brahmins_is_no_donee() -> None:
         "[vaṭu], and presented gifts."
     )
     assert donees(text) == ()
+
+
+def test_a_donee_called_the_one_named() -> None:
+    text = (
+        "To that one named Kucena, for his staunchness, we have granted land. Let "
+        "it be known that to this one with the excellent name Kuppanayya, grandson "
+        "of Kalivarma and son of Makariyarāja, we have given the village. We have "
+        "given it to the woman known as Callavā, who knows music."
+    )
+    assert [(d.name, d.father, d.grandfather) for d in donees(text)] == [
+        ("Kucena", "", ""),
+        ("Kuppanayya", "Makariyarāja", "Kalivarma"),
+        ("Callavā", "", ""),
+    ]
+
+
+def test_a_donee_named_after_his_epithet() -> None:
+    text = (
+        "Ammarāja has given to a borderland soldier [velā-bhaṭa] of Prince "
+        "[yuvarāja] Ballaladeva, Boddiya by name, the son of the lady called "
+        "Pammavā, the Nomi field. To wit: to the grandson of Śivakumāra Bhaṭṭa, the "
+        "son of Rāmadeva, namely to the one renowned as "
+        "Samasta-Bhuvanāśraya-Brahma-Mahārāja, Aṁkaya by name, of the Bhāradvāja "
+        "gotra, we have given the village."
+    )
+    assert [
+        (d.name, d.father, d.grandfather_raw, d.gotra_raw) for d in donees(text)
+    ] == [
+        ("Boddiya", "", "", ""),
+        ("Aṁkaya", "Rāmadeva", "Śivakumāra Bhaṭṭa", "Bhāradvāja"),
+    ]

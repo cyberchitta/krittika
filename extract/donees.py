@@ -41,8 +41,23 @@ NAMELY = re.compile(
     rf"\bnamely (?!to )(?P<phrase>(?:(?:{DETERMINER}) )?(?:[a-z]+-[a-z]+ )?"
     rf"(?P<run>(?:{CAP}(?: \[[^\]]+\])? )*{CAP}))(?P<next> [\w\u0300-\u036f]+)?"
 )
+# "To that one named Kucena", "to this one with the excellent name Kuppanayya",
+# "to the woman known as Callavā": the editor's wording for a donee who is
+# not introduced by his lineage, usually an officer or a general.
+ONE_NAMED = r"(?:the|that|this) (?:one|person|woman|man) (?:with the excellent name|named|known as|renowned as)"
+NAMED = re.compile(
+    rf"\b[Tt]o {ONE_NAMED} (?P<phrase>(?P<run>(?:{CAP}(?: \[[^\]]+\])? )*{CAP}))"
+    # The whole word, so a shortened one cannot slip past the epithet check.
+    rf"(?![-’'\w\u0300-\u036f])(?!,? {CAP} by name)(?P<next> [\w\u0300-\u036f]+)?"
+)
+# An epithet first, then the name: "to a borderland soldier … of Prince
+# Ballaladeva, Boddiya by name", "to the one renowned as …-Mahārāja, Aṁkaya by name".
+BY_NAME = re.compile(
+    rf"\b[Tt]o (?:a|an|the) [^,;]*?, (?P<phrase>(?P<run>{CAP}))(?P<next>) by name\b"
+)
 NAMELY_BEFORE = re.compile(
-    rf"(?:\bnamely|\[namely,?\]) (?:to )?(?:(?:{DETERMINER}) )?(?:[a-z]+-[a-z]+ )?$"
+    rf"(?:\bnamely|\[namely,?\]) (?:to )?(?:(?:{DETERMINER}) )?(?:[a-z]+-[a-z]+ )?"
+    rf"(?:(?:one|person|woman|man) [^,;]*, )?$"
 )
 LINEAGE = re.compile(r"\b[Tt]o (?:the (?:(?:great-)?grand)?sons? of|these)\b")
 # A later donee in a list set off by semicolons: "; Jeṣṭhaśarman, resident of".
@@ -124,7 +139,8 @@ RESIDENCE = re.compile(
     rf"|\bresiding in (?:the village (?:named )?)?(?P<name2>{CAP})"
 )
 KIN = rf"(?P<phrase>(?:the )?(?:[a-z]+ ){{0,2}}(?P<run>(?:{CAP} )*{CAP}))"
-FATHER = re.compile(rf"(?<!grand)\bsons? of {KIN}")
+# Not "son of the lady called Pammavā": that is his mother (00044).
+FATHER = re.compile(rf"(?<!grand)\bsons? of (?!the (?:lady|woman|queen) ){KIN}")
 # "grandson of B", or the father's own father: "son of A who in turn is the
 # son of, and as meritorious as, B", "who was in turn son of B".
 GRANDFATHER = re.compile(
@@ -219,7 +235,13 @@ def _openings(sentence: str) -> list[Opening]:
     named = [m for m in NAMELY.finditer(sentence) if _opening(sentence, m, 0).head]
     openers = [
         m
-        for m in [*START.finditer(sentence), *KIN_DONEE.finditer(sentence), *named]
+        for m in [
+            *START.finditer(sentence),
+            *KIN_DONEE.finditer(sentence),
+            *NAMED.finditer(sentence),
+            *BY_NAME.finditer(sentence),
+            *named,
+        ]
         if _opens_donee(m, sentence)
     ]
     # A list continues only a donee already opened in the sentence.
