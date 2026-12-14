@@ -22,7 +22,7 @@ Give each observation `attributes` for what the text says of it, each value as w
 
 - kinship: `child_of`, `grandchild_of`, `sibling_of`, `spouse_of`, `kin_of`;
 - place: `resident_of`, `native_of`, `part_of` (a hamlet of a village), `within` (a village in a district), `bounds` (one place bounds another), `renamed_as`;
-- grant: `gives` (a person or group gives a grant), `receives` (a person, group or institution receives it), `granted_land` (the place given or where the given land lies), `issued_at`;
+- grant: `gives` (a person or group gives a grant), `receives` (a person, group or institution receives it), `granted_land` (the place given; when what is given is land within a place, such as a field, plot or share of a village, the place it lies in as well), `issued_at`;
 - roles: `executor_of`, `composer_of`, `writer_of`, `engraver_of`, `requester_of`, `office_in`;
 - reference: `refers_to` (an expression such as "him", "this village" or "your district" refers to a named observation);
 - `other`, with a `note`.
