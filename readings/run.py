@@ -61,7 +61,7 @@ AGENTS = {
     for a in [
         Agent(
             "claude",
-            "opus",
+            "claude-opus-5-5",
             lambda model, system, prompt: [
                 "claude", "-p", "--output-format", "json", "--tools", "",
                 "--strict-mcp-config", "--setting-sources", "", "--model", model,

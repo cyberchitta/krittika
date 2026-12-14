@@ -5,7 +5,7 @@ What a batch of readings must meet before anything is built from it. These are s
 ## Readers
 
 - **Rules:** `extract/`, as committed, projected onto the reading schema where it can be.
-- **Claude:** `claude -p --output-format json --tools "" --strict-mcp-config --setting-sources ""`, model `opus`.
+- **Claude:** `claude -p --output-format json --tools "" --strict-mcp-config --setting-sources ""`, model `claude-opus-5-5`.
 - **Grok:** `grok -p --output-format json --permission-mode dontAsk --sandbox read-only --disable-web-search --disallowed-tools <every built-in tool>`, model `grok-4.7`, at its default reasoning effort.
 
 Each agent reader runs from an empty directory, with `instructions.md` as its system prompt and one translation as its prompt. A reading whose run record shows more than one turn used a tool and is refused.
