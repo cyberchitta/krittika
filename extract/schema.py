@@ -54,8 +54,11 @@ class Donee:
     donee_id: str
     grant_id: str
     name: str
+    name_raw: str
     father: str
+    father_raw: str
     grandfather: str
+    grandfather_raw: str
     gotra: str
     pravara: str
     vedic_school: str

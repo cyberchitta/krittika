@@ -198,3 +198,44 @@ def test_an_editors_note_on_a_word_is_no_donee() -> None:
         "believes, is equivalent to Sanskrit vāstavya; to Kappaśarman, one share."
     )
     assert [d.name for d in donees(text)] == ["Revaśarman", "Kappaśarman"]
+
+
+def test_a_residence_written_on_an_ancestor_is_not_the_donees() -> None:
+    text = (
+        "we have given the village to Dhruvaśarman, son of Dociśarman, grandson of "
+        "Dhruvaśarman of the Kāśyapa gotra and a resident of Asanapura."
+    )
+    assert fields(text) == [
+        ("Dhruvaśarman", "Kāśyapa", "", "", "Dociśarman", "Dhruvaśarman"),
+    ]
+
+
+def test_the_fathers_father_written_in_turn() -> None:
+    text = (
+        "we have given it to Sīmaśarman, the son of Svāmiśarman who in turn is the "
+        "son of, and as meritorious as, Devaśarman of the Gārgya gotra; to "
+        "Mātr̥śarman, the son of Mātr̥śarman who was in turn son of Durganandiśarman."
+    )
+    assert [(n, f, gf) for n, _, _, _, f, gf in fields(text)] == [
+        ("Sīmaśarman", "Svāmiśarman", "Devaśarman"),
+        ("Mātr̥śarman", "Mātr̥śarman", "Durganandiśarman"),
+    ]
+
+
+def test_names_keep_their_words_as_written() -> None:
+    text = (
+        "we have given the village to the Master [bhaṭṭāraka] Devaṣarman, son of "
+        "the Reverend Bhaṭṭa Kumāraśarman, grandson of the talented Āḍiśarman."
+    )
+    assert [
+        (d.name, d.name_raw, d.father, d.father_raw, d.grandfather_raw)
+        for d in donees(text)
+    ] == [
+        (
+            "Devaṣarman",
+            "the Master [bhaṭṭāraka] Devaṣarman",
+            "Kumāraśarman",
+            "the Reverend Bhaṭṭa Kumāraśarman",
+            "the talented Āḍiśarman",
+        ),
+    ]

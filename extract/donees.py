@@ -10,7 +10,12 @@ C"), the segment opens at that "to", and the lineage is read for kin too.
 
 A gotra or school named anywhere in a segment is given to its donee, even
 when the clause attaches it to his father or grandfather: the gotra is
-inherited in the male line, so the reading stands for the donee too.
+inherited in the male line, so the reading stands for the donee too. A
+residence is not inherited, so it is read only before the lineage starts.
+
+Names are shortened for matching: titles and glosses leave `name`, and a
+father or grandfather is his last capitalised word. Each also keeps the
+words as the editor wrote them, in its `_raw` field.
 """
 
 import re
@@ -26,14 +31,15 @@ DETERMINER = (
     r"the|a|his|this|that|these|those|clever|worthy|celebrated|powerful|divine|"
     r"caturvedin|dvivedin|kramavid"
 )
+# `phrase` is the name as written, titles and glosses included.
 START = re.compile(
-    rf"\b[Tt]o (?:(?:{DETERMINER}) )?(?:[a-z]+-[a-z]+ )?(?P<run>(?:{CAP}(?: \[[^\]]+\])? )*{CAP})(?P<next> [\w\u0300-\u036f]+)?"
+    rf"\b[Tt]o (?P<phrase>(?:(?:{DETERMINER}) )?(?:[a-z]+-[a-z]+ )?(?P<run>(?:{CAP}(?: \[[^\]]+\])? )*{CAP}))(?P<next> [\w\u0300-\u036f]+)?"
 )
 # "to the grandson of A, son of B, namely C": the name comes after the lineage.
 # A bare "namely" also introduces kings, so it opens a donee only after one.
 NAMELY = re.compile(
-    rf"\bnamely (?!to )(?:(?:{DETERMINER}) )?(?:[a-z]+-[a-z]+ )?"
-    rf"(?P<run>(?:{CAP}(?: \[[^\]]+\])? )*{CAP})(?P<next> [\w\u0300-\u036f]+)?"
+    rf"\bnamely (?!to )(?P<phrase>(?:(?:{DETERMINER}) )?(?:[a-z]+-[a-z]+ )?"
+    rf"(?P<run>(?:{CAP}(?: \[[^\]]+\])? )*{CAP}))(?P<next> [\w\u0300-\u036f]+)?"
 )
 NAMELY_BEFORE = re.compile(
     rf"(?:\bnamely|\[namely,?\]) (?:to )?(?:(?:{DETERMINER}) )?(?:[a-z]+-[a-z]+ )?$"
@@ -41,10 +47,12 @@ NAMELY_BEFORE = re.compile(
 LINEAGE = re.compile(r"\b[Tt]o (?:the (?:(?:great-)?grand)?sons? of|these)\b")
 # A later donee in a list set off by semicolons: "; Jeṣṭhaśarman, resident of".
 LISTED = re.compile(
-    rf"; (?:and )?(?P<run>{CAP})(?P<next>)(?=,? (?:a )?(?:resident of|of the) )"
+    rf"; (?:and )?(?P<phrase>(?P<run>{CAP}))(?P<next>)(?=,? (?:a )?(?:resident of|of the) )"
 )
 # A second donee joined to the first: "to Svāmiyaśas and Viṣṇuyaśas".
-AND = re.compile(rf" and (?:to )?(?:the )?(?P<run>{CAP})(?P<next> [\w\u0300-\u036f]+)?")
+AND = re.compile(
+    rf" and (?:to )?(?P<phrase>(?:the )?(?P<run>{CAP}))(?P<next> [\w\u0300-\u036f]+)?"
+)
 # Words before "to" that make it something other than the recipient of a gift.
 NOT_AFTER = frozenset(
     {
@@ -103,17 +111,26 @@ RESIDENCE = re.compile(
     rf"\b(?:resident|inhabitant|native)s? of (?:the (?:village|monastery) (?:named |of )?)?(?P<name>{CAP})"
     rf"|\bresiding in (?:the village (?:named )?)?(?P<name2>{CAP})"
 )
-KIN = rf"(?:the )?(?:[a-z]+ ){{0,2}}(?P<run>(?:{CAP} )*{CAP})"
+KIN = rf"(?P<phrase>(?:the )?(?:[a-z]+ ){{0,2}}(?P<run>(?:{CAP} )*{CAP}))"
 FATHER = re.compile(rf"(?<!grand)\bsons? of {KIN}")
-GRANDFATHER = re.compile(rf"\bgrandsons? of {KIN}")
+# "grandson of B", or the father's own father: "son of A who in turn is the
+# son of, and as meritorious as, B", "who was in turn son of B".
+GRANDFATHER = re.compile(
+    rf"(?:\bgrandsons? of|\bin turn (?:is |was )?(?:the )?son of(?:,[^,]*,)?) {KIN}"
+)
+# Where the lineage starts in a segment; a residence after it is an ancestor's.
+LINEAGE_IN_SEGMENT = re.compile(r"\b(?:grand)?sons? of\b")
 
 
 @dataclass(frozen=True)
 class DoneeMention:
     name: str
+    name_raw: str
     start: int
     father: str
+    father_raw: str
     grandfather: str
+    grandfather_raw: str
     gotra_raw: str
     school_raw: str
     residence: str
@@ -169,6 +186,7 @@ def _in_sentence(sentence: str, offset: int) -> list[DoneeMention]:
     found = [
         _donee(
             _name(o.match),
+            o.match.group("phrase"),
             offset + o.match.start("run"),
             sentence[o.match.end("run") : end],
             offset + o.match.end("run"),
@@ -213,7 +231,8 @@ def _join(found: list[DoneeMention], joined: list[bool], i: int) -> DoneeMention
     """Donees joined by "and" share what follows the second and precedes the first."""
     d = found[i]
     if joined[i] and i + 1 < len(found):
-        return _kin_from(replace(found[i + 1], name=d.name, start=d.start), d)
+        first = replace(found[i + 1], name=d.name, name_raw=d.name_raw, start=d.start)
+        return _kin_from(first, d)
     return _kin_from(d, found[i - 1]) if i and joined[i - 1] else d
 
 
@@ -221,7 +240,9 @@ def _kin_from(d: DoneeMention, other: DoneeMention) -> DoneeMention:
     return replace(
         d,
         father=d.father or other.father,
+        father_raw=d.father_raw or other.father_raw,
         grandfather=d.grandfather or other.grandfather,
+        grandfather_raw=d.grandfather_raw or other.grandfather_raw,
     )
 
 
@@ -248,15 +269,25 @@ def _name(match: re.Match[str]) -> str:
 
 
 def _donee(
-    name: str, start: int, segment: str, segment_start: int, head: str
+    name: str, name_raw: str, start: int, segment: str, segment_start: int, head: str
 ) -> DoneeMention:
-    residence = RESIDENCE.search(segment)
+    lineage = LINEAGE_IN_SEGMENT.search(segment)
+    residence = RESIDENCE.search(
+        segment, 0, lineage.start() if lineage else len(segment)
+    )
     group = ("name" if residence.group("name") else "name2") if residence else ""
+    father = _first(FATHER, head, "phrase") or _first(FATHER, segment, "phrase")
+    grandfather = _first(GRANDFATHER, head, "phrase") or _first(
+        GRANDFATHER, segment, "phrase"
+    )
     return DoneeMention(
         name=name,
+        name_raw=name_raw,
         start=start,
-        father=_kin(FATHER, head) or _kin(FATHER, segment),
-        grandfather=_kin(GRANDFATHER, head) or _kin(GRANDFATHER, segment),
+        father=_kin(father),
+        father_raw=father,
+        grandfather=_kin(grandfather),
+        grandfather_raw=grandfather,
         gotra_raw=_first(GOTRA, segment, "raw") or _first(GOTRA, head, "raw"),
         school_raw=_first(SCHOOL, segment, "raw") or _first(SCHOOL, head, "raw"),
         residence=residence.group(group) if residence else "",
@@ -264,10 +295,10 @@ def _donee(
     )
 
 
-def _kin(pattern: re.Pattern[str], segment: str) -> str:
-    """The last capitalised word after "son of": the name, past any epithet."""
-    run = _first(pattern, segment, "run")
-    return run.split()[-1] if run else ""
+def _kin(phrase: str) -> str:
+    """The last capitalised word of a kin phrase: the name, past any epithet."""
+    run = [w for w in phrase.split() if w[0].isupper()]
+    return run[-1] if run else ""
 
 
 def _first(pattern: re.Pattern[str], text: str, group: str) -> str:
