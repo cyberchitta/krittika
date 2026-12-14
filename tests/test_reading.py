@@ -44,6 +44,13 @@ def test_a_correct_reading_is_parsed() -> None:
     assert reading.observations[2].attributes == (("gotra", "Kāśyapa"),)
 
 
+def test_an_attribute_given_several_times_keeps_every_value() -> None:
+    reading = parse(
+        json.dumps(with_observation(attributes={"type": ["village", "hamlet"]})), K1
+    )
+    assert reading.observations[0].values("type") == ("hamlet", "village")
+
+
 def test_text_that_is_not_json_is_refused() -> None:
     with pytest.raises(Refused, match="not JSON"):
         parse("Here is the reading: {", K1)
@@ -68,6 +75,8 @@ def with_relation(**change: object) -> Doc:
         (with_observation(lines="1-9"), "schema: observations/0"),
         (with_observation(paragraph="2"), "schema: observations/0/paragraph"),
         (with_observation(attributes={"type": ""}), "schema: observations/0/attributes/type"),
+        (with_observation(attributes={"type": []}), "schema: observations/0/attributes/type"),
+        (with_observation(attributes={"type": ["village", ""]}), "schema: observations/0/attributes/type"),
         (with_relation(kind="other"), "schema: relations/0"),
         (with_relation(resolved="no"), "schema: relations/0/resolved"),
         ({"observations": []}, "schema: (root)"),

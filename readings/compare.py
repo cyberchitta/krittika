@@ -141,13 +141,11 @@ def _fit(member: Member, cluster: list[Member]) -> int:
 
 def _item(cluster: list[Member], agents: frozenset[str]) -> Item:
     present = [m for m in cluster if m.reader in agents]
-    attributes = [dict(m.observation.attributes) for m in present]
-    keys = sorted({k for a in attributes for k in a})
-    conflicts = tuple(
-        k for k in keys if _conflict([a[k] for a in attributes if k in a])
-    )
+    keys = sorted({k for m in present for k, _ in m.observation.attributes})
+    given = {k: [m.observation.values(k) for m in present] for k in keys}
+    conflicts = tuple(k for k in keys if _conflict([v for v in given[k] if v]))
     one_sided = tuple(
-        k for k in keys if len(present) > 1 and any(k not in a for a in attributes)
+        k for k in keys if len(present) > 1 and any(not v for v in given[k])
     )
     return Item(
         kind=cluster[0].observation.kind,
@@ -158,9 +156,15 @@ def _item(cluster: list[Member], agents: frozenset[str]) -> Item:
     )
 
 
-def _conflict(values: list[str]) -> bool:
-    norm = [" ".join(v.casefold().split()) for v in values]
-    return any(not (a in b or b in a) for a in norm for b in norm)
+def _conflict(readers: list[tuple[str, ...]]) -> bool:
+    """Whether some reader gives a value that matches none of another reader's, by containment."""
+    norm = [[" ".join(v.casefold().split()) for v in vs] for vs in readers]
+    return any(
+        not any(a in b or b in a for b in other)
+        for mine in norm
+        for other in norm
+        for a in mine
+    )
 
 
 def _group(present: int, agents: int, differs: bool) -> Group:

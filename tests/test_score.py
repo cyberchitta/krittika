@@ -106,6 +106,12 @@ def test_an_attribute_counts_when_one_value_contains_the_other_ignoring_case() -
     assert k1_with({"attributes": (("type", "the VILLAGE"),)}, at=1) == []
 
 
+def test_an_attribute_counts_when_any_of_its_values_agrees() -> None:
+    assert (
+        k1_with({"attributes": (("type", "hamlet"), ("type", "village"))}, at=1) == []
+    )
+
+
 def test_a_wrong_or_missing_attribute_is_a_miss() -> None:
     assert "place 'Koḍalūru' ¶2" in k1_with({"attributes": (("type", "hamlet"),)}, at=1)
     assert "place 'Koḍalūru' ¶2" in k1_with({"attributes": ()}, at=1)

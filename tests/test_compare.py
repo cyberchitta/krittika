@@ -14,7 +14,7 @@ TEXT = Text.create(
     ]
 )  # fmt: skip
 
-type Obs = tuple[str, str, int, dict[str, str]]
+type Obs = tuple[str, str, int, dict[str, str | list[str]]]
 type Rel = tuple[str, str, str, str, int, bool]
 
 
@@ -90,6 +90,19 @@ def test_values_agree_when_one_contains_the_other() -> None:
     a = reader("a", [("person", "Droṇaśarman", 1, {"gotra": "the Kāśyapa gotra"})])
     b = reader("b", [("person", "Droṇaśarman", 1, {"gotra": "kāśyapa"})])
     assert [i.group for i in compare(TEXT, [a, b]).items] == [Group.AGREED]
+
+
+def test_several_values_agree_only_when_each_matches_one_of_the_others() -> None:
+    def item_with(given: list[str]) -> tuple[Group, tuple[str, ...]]:
+        a = reader(
+            "a", [("person", "Droṇaśarman", 1, {"epithet": ["learned", "pious"]})]
+        )
+        b = reader("b", [("person", "Droṇaśarman", 1, {"epithet": given})])
+        [item, *_] = compare(TEXT, [a, b]).items
+        return item.group, item.conflicts
+
+    assert item_with(["the pious", "learned"]) == (Group.AGREED, ())
+    assert item_with(["learned"]) == (Group.DISAGREED, ("epithet",))
 
 
 def test_different_kinds_on_the_same_words_do_not_align() -> None:

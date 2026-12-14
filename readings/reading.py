@@ -26,6 +26,10 @@ class Observation:
     raw: str
     paragraph: int
     attributes: tuple[tuple[str, str], ...]
+    """Key and value pairs; a key the text gives several values for appears once per value."""
+
+    def values(self, key: str) -> tuple[str, ...]:
+        return tuple(v for k, v in self.attributes if k == key)
 
 
 @dataclass(frozen=True)
@@ -87,7 +91,7 @@ def _build(doc: Json) -> Reading:
                 kind=cast(str, o["kind"]),
                 raw=cast(str, o["raw"]),
                 paragraph=cast(int, o["paragraph"]),
-                attributes=tuple(sorted(cast(dict[str, str], o["attributes"]).items())),
+                attributes=_pairs(cast(dict[str, str | list[str]], o["attributes"])),
             )
             for o in observations
         ),
@@ -103,6 +107,16 @@ def _build(doc: Json) -> Reading:
             )
             for r in relations
         ),
+    )
+
+
+def _pairs(attributes: dict[str, str | list[str]]) -> tuple[tuple[str, str], ...]:
+    return tuple(
+        sorted(
+            (k, v)
+            for k, given in attributes.items()
+            for v in ([given] if isinstance(given, str) else given)
+        )
     )
 
 

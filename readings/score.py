@@ -102,14 +102,11 @@ def _agrees(got: str, want: str) -> bool:
 
 
 def _finds(text: Text, want: Expected, got: Observation) -> bool:
-    attributes = dict(got.attributes)
     return (
         got.kind == want.kind
         and got.paragraph == want.paragraph
         and overlaps(text, want.paragraph, got.raw, want.raw)
-        and all(
-            k in attributes and _agrees(attributes[k], v) for k, v in want.attributes
-        )
+        and all(any(_agrees(g, v) for g in got.values(k)) for k, v in want.attributes)
     )
 
 
