@@ -135,7 +135,7 @@ BOUNDARY = re.compile(
 RESIDENCE = re.compile(
     r"\b(?:resident|residents|residing|reside|resides|inhabitant|native|dwelling|living)\b[^,]*$"
 )
-GRANT = re.compile(r"\b(?:given|granted|donated|bestowed|gave|give|grant)\b")
+GRANT = re.compile(r"\b(?:given|granted|donated|bestowed|gave|give|grant|presented)\b")
 CLAUSE_BREAK = re.compile(r"[.;:—]")
 LAND = re.compile(r"\b(?:fields?|plots?|homesteads?|land|orchard)\b")
 # The land comes first and the village is where it lies: "a field … at the

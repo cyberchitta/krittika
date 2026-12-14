@@ -25,7 +25,7 @@ UPPER = "A-ZĀĪŪĒŌṚṜḶḸṢŚṆṄÑḌṬḤṀḺṞḎṮ"
 LETTER = r"[\w\u0300-\u036f]"
 CAP = rf"[{UPPER}]{LETTER}*(?:[-’']{LETTER}+)*(?:\(\?\))?"
 GRANT_SENTENCE = re.compile(
-    r"[^.]*\b(?:given|granted|donated|donation|bestowed|gave|give|grant|shares?)\b[^.]*"
+    r"[^.]*\b(?:given|granted|donated|donation|bestowed|gave|give|grant|presented|shares?)\b[^.]*"
 )
 DETERMINER = (
     r"the|a|his|this|that|these|those|clever|worthy|celebrated|powerful|divine|"
@@ -288,7 +288,8 @@ def _opens_donee(match: re.Match[str], sentence: str) -> bool:
         )
         and after not in NOT_BEFORE
         and bool(_name(match))
-        and not _name(match).endswith("Brahmins")
+        # "to clever Brahmin pupils" names a class of people, not a person.
+        and _name(match).split()[-1] not in ("Brahmin", "Brahmins")
     )
 
 

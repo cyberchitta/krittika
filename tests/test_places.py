@@ -276,3 +276,8 @@ def test_the_village_a_given_hamlet_belongs_to_was_not_itself_given() -> None:
         ("Beṭipūṇḍi", "granted"),
         ("Prāndoṟu", "grant locality"),
     ]
+
+
+def test_presented_is_a_grant() -> None:
+    text = "we have presented the village named Reyūru in the Karmarāṣṭra district."
+    assert [(n, role) for n, _, role, _ in table(text)][0] == ("Reyūru", "granted")

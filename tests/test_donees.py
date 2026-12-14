@@ -296,3 +296,22 @@ def test_a_king_born_to_his_mother_is_no_donee() -> None:
 def test_a_lord_is_no_kin() -> None:
     text = "we have given it to Maṇḍaśarman, devoted to his lord Maṅgi Yuvarāja."
     assert [d.name for d in donees(text)] == ["Maṇḍaśarman"]
+
+
+def test_presented_is_a_grant() -> None:
+    text = (
+        "we have presented the field named Mālakeriya, to the grandson of "
+        "Rudraśarman, the son of Puṣpaśarman, namely to Ādityaśarman of the "
+        "Gautama gotra."
+    )
+    assert fields(text) == [
+        ("Ādityaśarman", "Gautama", "", "", "Puṣpaśarman", "Rudraśarman"),
+    ]
+
+
+def test_a_class_of_brahmins_is_no_donee() -> None:
+    text = (
+        "He was like a mother to ascetics, as well as to clever Brahmin pupils "
+        "[vaṭu], and presented gifts."
+    )
+    assert donees(text) == ()
