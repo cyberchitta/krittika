@@ -4,7 +4,7 @@ What a batch of readings must meet before anything is built from it. These are s
 
 ## Readers
 
-- **Rules:** `extract/`, as committed, projected onto the reading schema where it can be.
+- **Rules:** `extract/`, as committed, projected onto the reading schema where it can be. Its readings are stored under the reader name `rules`; every other reader is an agent.
 - **Claude:** `claude -p --output-format json --tools "" --strict-mcp-config --setting-sources ""`, model `claude-opus-5-5`.
 - **Grok:** `grok -p --output-format json --permission-mode dontAsk --sandbox read-only --disable-web-search --disallowed-tools <every built-in tool>`, model `grok-4.7`, at its default reasoning effort.
 
@@ -29,6 +29,7 @@ Readers are compared by kind and by where their words stand: the same paragraph 
 - found by one agent reader only;
 - found by the rules only.
 
+A batch reports the four counts per text and in total, for observations and for relations. Agreement is the share agreed of what every agent reader found, so it does not count observations one reader found and the other did not; those are reported apart. Only texts with an accepted reading from at least two agent readers are compared.
 ## Adjudication
 
 Disagreements and single-reader finds go to an adjudicator from a third model family, run isolated like the readers. It is shown the paragraph and the competing observations, without saying which reader made which. It rules for one of them or for neither, or answers `unsure`.

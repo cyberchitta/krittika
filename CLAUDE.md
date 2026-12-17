@@ -28,4 +28,4 @@ Python, run through uv (`uv sync`, `uv run …`); follows the `python-style` ski
 
 `uv run build/assemble.py` rebuilds `data/` from the pins. `data/` is committed only once it has been checked.
 
-`uv run python -m readings.run <claude|grok> OUT TEXT…` has a reader read texts in isolation; `uv run python -m readings.score OUT/<reader>` scores the known-answer texts. OUT stays outside `readings/` until a batch is accepted.
+`uv run python -m readings.run <claude|grok> OUT TEXT…` has a reader read texts in isolation; `uv run python -m extract.rules_reading OUT TEXT…` writes the rules' readings of the same texts; `uv run python -m readings.score OUT/<reader>` scores the known-answer texts; `uv run python -m readings.compare OUT` compares the readers. OUT stays outside `readings/` until a batch is accepted.

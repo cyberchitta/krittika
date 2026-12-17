@@ -4,14 +4,26 @@ Observations are aligned by kind and by where their words stand: the same
 paragraph and overlapping spans. Never by name: two readers' "Droṇaśarman"
 in one paragraph are the same observation only if they quote the same place
 in it.
+
+    uv run python -m readings.compare OUT
+
+compares a batch: every reader directory in OUT, each text that two or more
+readers have an accepted reading of. The directory `rules` holds the rules'
+readings; every other reader is an agent.
 """
 
+import json
+import sys
 from collections import Counter
 from dataclasses import dataclass, replace
 from enum import StrEnum
+from pathlib import Path
 
-from readings.reading import Observation, Reading, Relation, collapse
+from readings.reading import Observation, Reading, Relation, collapse, parse
+from readings.run import load, source
 from readings.text import Text
+
+RULES = "rules"
 
 
 class Group(StrEnum):
@@ -204,3 +216,93 @@ def _relation_group(by: list[tuple[str, Relation]], agents: frozenset[str]) -> G
     present = [r for name, r in by if name in agents]
     differs = len({r.resolved for r in present}) > 1
     return _group(len({n for n, _ in by if n in agents}), len(agents), differs)
+
+
+@dataclass(frozen=True)
+class Tally:
+    """How many items fell into each group, for observations and for relations."""
+
+    observations: Counter[Group]
+    relations: Counter[Group]
+
+    @staticmethod
+    def create(c: Comparison) -> Tally:
+        return Tally(
+            Counter(i.group for i in c.items), Counter(r.group for r in c.relations)
+        )
+
+    def __add__(self, other: Tally) -> Tally:
+        return Tally(
+            self.observations + other.observations, self.relations + other.relations
+        )
+
+
+def agreement(groups: Counter[Group]) -> str:
+    """Agreed over what every agent found: the share where readers who both found a thing read it alike."""
+    both = groups[Group.AGREED] + groups[Group.DISAGREED]
+    return f"{groups[Group.AGREED] / both:.0%}" if both else "-"
+
+
+def line(label: str, t: Tally) -> str:
+    def part(groups: Counter[Group]) -> str:
+        counts = " ".join(f"{groups[g]}" for g in Group)
+        return f"{counts} ({agreement(groups)})"
+
+    return (
+        f"{label}: observations {part(t.observations)}; relations {part(t.relations)}"
+    )
+
+
+# The shell: a batch on disk.
+
+
+def _accepted(folder: Path) -> dict[str, Path]:
+    """Accepted readings by text: `<text>.json`, not an attempt's record or refusal."""
+    return {p.stem: p for p in folder.glob("*.json") if "." not in p.stem}
+
+
+def _attempts(folder: Path, accepted: dict[str, Path]) -> str:
+    retried = sum(
+        json.loads(p.read_text(encoding="utf-8"))["header"].get("attempt", 1) > 1
+        for p in accepted.values()
+    )
+    twice = len(list(folder.glob("*.2.refused.json")))
+    return (
+        f"{len(accepted)} accepted, {retried} of them at a retry; {twice} refused twice"
+    )
+
+
+def main() -> None:
+    batch = Path(sys.argv[1])
+    folders = {
+        d.relative_to(batch).as_posix(): d
+        for d in sorted(batch.iterdir())
+        if d.is_dir()
+    }
+    accepted = {r: _accepted(d) for r, d in folders.items()}
+    for r, d in folders.items():
+        print(f"{r}: {_attempts(d, accepted[r])}")
+    print(f"groups: {' / '.join(Group)} (agreement)")
+    names = sorted({n for found in accepted.values() for n in found})
+    total = Tally(Counter(), Counter())
+    skipped = 0
+    for name in names:
+        present = {r: found[name] for r, found in accepted.items() if name in found}
+        # Agreement needs two agents: with one, everything it found would count as agreed.
+        if sum(r != RULES for r in present) < 2:
+            skipped += 1
+            continue
+        text = source(name).text
+        readers = [
+            Reader(r, parse(json.dumps(load(path, text)["reading"]), text), r != RULES)
+            for r, path in present.items()
+        ]
+        tally = Tally.create(compare(text, readers))
+        total += tally
+        print(line(f"{name} [{', '.join(present)}]", tally))
+    print(line("all", total))
+    print(f"not compared: {skipped} texts with fewer than two agent readings")
+
+
+if __name__ == "__main__":
+    main()

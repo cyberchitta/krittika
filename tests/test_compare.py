@@ -1,9 +1,14 @@
 """Aligning readers by where their words stand, and the groups that sorts them into."""
 
 import json
+import sys
+from pathlib import Path
 
-from readings.compare import Comparison, Group, Reader, compare
+import pytest
+
+from readings.compare import Comparison, Group, Reader, compare, main
 from readings.reading import parse
+from readings.run import FORMAT
 from readings.text import Text
 
 TEXT = Text.create(
@@ -260,3 +265,39 @@ def test_a_reader_who_relates_a_pronoun_agrees_with_one_who_relates_the_name() -
     )
     groups = {(r.kind, r.group) for r in compare(text, [a, b]).relations}
     assert ("child_of", Group.AGREED) in groups
+
+
+def stored(folder: Path, name: str, obs: list[Obs], attempt: int = 1) -> None:
+    folder.mkdir(exist_ok=True)
+    reading = {
+        "observations": [
+            {"id": f"o{i}", "kind": k, "raw": r, "paragraph": p, "attributes": a}
+            for i, (k, r, p, a) in enumerate(obs, start=1)
+        ],
+        "relations": [],
+    }
+    doc = {"format": FORMAT, "header": {"attempt": attempt}, "reading": reading}
+    (folder / f"{name}.json").write_text(json.dumps(doc), encoding="utf-8")
+
+
+def test_a_batch_is_compared_where_two_agents_read_a_text(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    village: Obs = ("place", "Koḍalūru", 2, {})
+    stored(tmp_path / "claude", "k1", [village])
+    stored(tmp_path / "claude", "k2", [("person", "Raṇamalla", 1, {})])
+    stored(tmp_path / "grok", "k1", [village], attempt=2)
+    (tmp_path / "grok" / "k2.2.refused.json").write_text("{}", encoding="utf-8")
+    stored(tmp_path / "rules", "k1", [village, ("place", "Velpūru", 4, {})])
+    stored(tmp_path / "rules", "k2", [("place", "Allivāka", 1, {})])
+    monkeypatch.setattr(sys, "argv", ["compare", str(tmp_path)])
+    main()
+    assert capsys.readouterr().out.splitlines() == [
+        "claude: 2 accepted, 0 of them at a retry; 0 refused twice",
+        "grok: 1 accepted, 1 of them at a retry; 1 refused twice",
+        "rules: 2 accepted, 0 of them at a retry; 0 refused twice",
+        "groups: agreed / disagreed / some agents only / rules only (agreement)",
+        "k1 [claude, grok, rules]: observations 1 0 0 1 (100%); relations 0 0 0 0 (-)",
+        "all: observations 1 0 0 1 (100%); relations 0 0 0 0 (-)",
+        "not compared: 1 texts with fewer than two agent readings",
+    ]
